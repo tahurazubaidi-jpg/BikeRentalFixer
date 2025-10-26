@@ -12,8 +12,10 @@ def send_rental_agreement_email(customer_email, customer_name, rental_details, a
         return {"success": False, "error": "RESEND_API_KEY not configured"}
     
     try:
+        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        
         params = {
-            "from": "Sydney Motorbikes <onboarding@resend.dev>",
+            "from": sender_email,
             "to": [customer_email],
             "subject": f"Rental Agreement - {rental_details.get('bike_name')}",
             "html": f"""
@@ -59,8 +61,11 @@ def send_esignature_request(customer_email, customer_name, rental_id, rental_det
         return {"success": False, "error": "RESEND_API_KEY not configured"}
     
     try:
+        # Use verified sender email - update this to your verified domain in Resend
+        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        
         params = {
-            "from": "Sydney Motorbikes <onboarding@resend.dev>",
+            "from": sender_email,
             "to": [customer_email],
             "cc": [BUSINESS_EMAIL],
             "subject": f"Sign Your Rental Agreement - {rental_details.get('bike_name')}",
@@ -134,8 +139,10 @@ def send_bike_swap_notification(customer_email, customer_name, swap_details, cc_
         return {"success": False, "error": "RESEND_API_KEY not configured"}
     
     try:
+        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        
         params = {
-            "from": "Sydney Motorbikes <onboarding@resend.dev>",
+            "from": sender_email,
             "to": [customer_email],
             "subject": "Bike Swap Confirmation",
             "html": f"""
@@ -171,8 +178,10 @@ def send_payment_receipt(customer_email, customer_name, payment_details, attachm
         return {"success": False, "error": "RESEND_API_KEY not configured"}
     
     try:
+        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        
         params = {
-            "from": "Sydney Motorbikes <onboarding@resend.dev>",
+            "from": sender_email,
             "to": [customer_email],
             "subject": f"Payment Receipt - ${payment_details.get('amount', 0):.2f}",
             "html": f"""

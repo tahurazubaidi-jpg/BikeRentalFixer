@@ -122,28 +122,90 @@ try:
     
     st.divider()
     
-    st.subheader("Recent Activity")
+    st.subheader("Customer Rental Dashboard")
     
-    tab1, tab2, tab3 = st.tabs(["Active Rentals", "Service Due Soon", "Recent Payments"])
+    tab1, tab2, tab3 = st.tabs(["Current & Previous Rentals", "Service Due Soon", "Recent Payments"])
     
     with tab1:
-        active_rentals_list = db.query(Rental).filter(Rental.status == "active").order_by(Rental.end_date).limit(10).all()
-        if active_rentals_list:
-            rental_data = []
-            for rental in active_rentals_list:
-                customer = db.query(Customer).filter(Customer.id == rental.customer_id).first()
-                bike = db.query(Bike).filter(Bike.id == rental.bike_id).first()
-                rental_data.append({
-                    "Customer": f"{customer.first_name} {customer.last_name}" if customer else "N/A",
-                    "Bike": f"{bike.make} {bike.model} ({bike.rego})" if bike else "N/A",
-                    "Start Date": rental.start_date,
-                    "End Date": rental.end_date,
-                    "Daily Rate": f"${rental.daily_rate:.2f}",
-                    "Total": f"${rental.total_amount:.2f}"
+        st.write("### All Customer Rentals")
+        
+        # Get all customers who have rentals
+        customer_rentals = db.query(Customer).join(Rental, Customer.id == Rental.customer_id).distinct().all()
+        
+        if customer_rentals:
+            rental_summary = []
+            for customer in customer_rentals:
+                # Get all rentals for this customer
+                customer_rental_records = db.query(Rental).filter(
+                    Rental.customer_id == customer.id
+                ).order_by(Rental.start_date.desc()).all()
+                
+                # Calculate total weeks and amount
+                total_days = 0
+                total_amount = 0.0
+                active_rental = None
+                latest_rental = None
+                
+                for rental in customer_rental_records:
+                    if not latest_rental:
+                        latest_rental = rental
+                    if rental.status == "active":
+                        active_rental = rental
+                    
+                    # Calculate days for completed and active rentals
+                    if rental.end_date and rental.start_date:
+                        days = (rental.end_date - rental.start_date).days + 1
+                        total_days += days
+                    
+                    if rental.total_amount:
+                        total_amount += rental.total_amount
+                
+                # Convert days to weeks
+                total_weeks = round(total_days / 7, 1)
+                
+                # Get bike info for active or latest rental
+                display_rental = active_rental if active_rental else latest_rental
+                bike = db.query(Bike).filter(Bike.id == display_rental.bike_id).first() if display_rental else None
+                
+                rental_summary.append({
+                    "Customer": f"{customer.first_name} {customer.last_name}",
+                    "Status": "🟢 Active" if active_rental else "⚫ Previous",
+                    "Current/Last Bike": f"{bike.make} {bike.model}" if bike else "N/A",
+                    "Hire Start": display_rental.start_date.strftime("%d %b %Y") if display_rental else "N/A",
+                    "Hire End": display_rental.end_date.strftime("%d %b %Y") if display_rental else "N/A",
+                    "Total Weeks Hired": f"{total_weeks} weeks",
+                    "Total Amount": f"${total_amount:,.2f}",
+                    "# of Rentals": len(customer_rental_records)
                 })
-            st.dataframe(pd.DataFrame(rental_data), use_container_width=True, hide_index=True)
+            
+            # Display as dataframe
+            df = pd.DataFrame(rental_summary)
+            st.dataframe(
+                df,
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Status": st.column_config.TextColumn("Status", width="small"),
+                    "Total Weeks Hired": st.column_config.TextColumn("Total Weeks", width="small"),
+                    "Total Amount": st.column_config.TextColumn("Total Paid", width="small"),
+                }
+            )
+            
+            # Summary metrics
+            col1, col2, col3, col4 = st.columns(4)
+            with col1:
+                active_count = sum(1 for r in rental_summary if "Active" in r["Status"])
+                st.metric("Active Customers", active_count)
+            with col2:
+                total_weeks_all = sum(float(r["Total Weeks Hired"].split()[0]) for r in rental_summary)
+                st.metric("Total Weeks Rented", f"{total_weeks_all:.1f}")
+            with col3:
+                total_revenue = sum(float(r["Total Amount"].replace("$", "").replace(",", "")) for r in rental_summary)
+                st.metric("Total Revenue", f"${total_revenue:,.2f}")
+            with col4:
+                st.metric("Total Customers", len(rental_summary))
         else:
-            st.info("No active rentals")
+            st.info("No customer rentals found. Create a rental to get started!")
     
     with tab2:
         thirty_days_from_now = date.today() + timedelta(days=30)
