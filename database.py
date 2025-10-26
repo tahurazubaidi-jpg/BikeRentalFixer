@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine, Column, Integer, String, Float, Date, DateTime, Text, Boolean
+from sqlalchemy import create_engine, Column, Integer, String, Float, Date, DateTime, Text, Boolean, Index
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
@@ -249,6 +249,18 @@ class Inquiry(Base):
     
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class SigningToken(Base):
+    __tablename__ = "signing_tokens"
+    
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    rental_id = Column(Integer, index=True, nullable=False)
+    token = Column(String(255), unique=True, index=True, nullable=False)
+    used = Column(Boolean, default=False)
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    used_at = Column(DateTime, nullable=True)
 
 
 def init_db():

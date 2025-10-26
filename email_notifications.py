@@ -1,5 +1,6 @@
 import os
 import resend
+import base64
 
 BUSINESS_EMAIL = "info@sydneymotorbike.au"
 
@@ -41,7 +42,7 @@ def send_rental_agreement_email(customer_email, customer_name, rental_details, a
                 file_content = f.read()
             params["attachments"] = [{
                 "filename": os.path.basename(attachment_path),
-                "content": list(file_content)
+                "content": base64.b64encode(file_content).decode('utf-8')
             }]
         
         email = resend.Emails.send(params)
@@ -199,7 +200,7 @@ def send_payment_receipt(customer_email, customer_name, payment_details, attachm
                 file_content = f.read()
             params["attachments"] = [{
                 "filename": os.path.basename(attachment_path),
-                "content": list(file_content)
+                "content": base64.b64encode(file_content).decode('utf-8')
             }]
         
         email = resend.Emails.send(params)

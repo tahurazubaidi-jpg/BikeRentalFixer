@@ -3,21 +3,32 @@ from database import get_db, close_db, Rental, Customer, Bike
 from datetime import datetime
 import os
 from file_utils import save_uploaded_file
-from esignature_handler import generate_rental_agreement_pdf
+from esignature_handler import generate_rental_agreement_pdf, validate_signing_token, mark_token_used
 
 st.set_page_config(page_title="Sign Agreement", page_icon="✍️", layout="wide")
 
-# Get rental_id from URL parameters
+# Get rental_id and token from URL parameters
 query_params = st.query_params
 rental_id = query_params.get("rental_id", None)
+token = query_params.get("token", None)
 
-if not rental_id:
+if not rental_id or not token:
     st.error("❌ Invalid signing link. Please check your email for the correct link.")
     st.stop()
 
 db = get_db()
 
 try:
+    # Validate token
+    is_valid, result = validate_signing_token(int(rental_id), token, db)
+    
+    if not is_valid:
+        st.error(f"❌ {result}")
+        st.info("Please contact Sydney Motorbikes at info@sydneymotorbike.au if you need assistance.")
+        st.stop()
+    
+    signing_token_record = result
+    
     # Fetch rental details
     rental = db.query(Rental).filter(Rental.id == int(rental_id)).first()
     
@@ -186,43 +197,57 @@ try:
             if signature_name.strip().lower() != f"{customer.first_name} {customer.last_name}".strip().lower():
                 st.error("❌ The signature name must match the customer name on file.")
             else:
-                # Generate signed PDF
-                rental_data = {
-                    'start_date': rental.start_date.strftime("%d %B %Y"),
-                    'end_date': rental.end_date.strftime("%d %B %Y"),
-                    'daily_rate': rental.daily_rate,
-                    'total_amount': rental.total_amount,
-                    'deposit_amount': rental.deposit_amount or 0
-                }
-                
-                customer_data = {
-                    'first_name': customer.first_name,
-                    'last_name': customer.last_name
-                }
-                
-                bike_data = {
-                    'make': bike.make,
-                    'model': bike.model,
-                    'rego': bike.rego
-                }
-                
-                # Create uploads directory if it doesn't exist
-                os.makedirs("uploads/signed_agreements", exist_ok=True)
-                
-                # Generate PDF
-                pdf_filename = f"signed_agreement_rental_{rental.id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
-                pdf_path = os.path.join("uploads/signed_agreements", pdf_filename)
-                
-                generate_rental_agreement_pdf(rental_data, customer_data, bike_data, pdf_path)
-                
-                # Update rental record
-                rental.agreement_signed = True
-                rental.signed_agreement_file = pdf_path
-                rental.agreement_signed_date = datetime.now()
-                db.commit()
-                
-                st.success("✅ Agreement signed successfully!")
-                st.balloons()
+                try:
+                    # Generate signed PDF
+                    rental_data = {
+                        'start_date': rental.start_date.strftime("%d %B %Y"),
+                        'end_date': rental.end_date.strftime("%d %B %Y"),
+                        'daily_rate': rental.daily_rate,
+                        'total_amount': rental.total_amount,
+                        'deposit_amount': rental.deposit_amount or 0
+                    }
+                    
+                    customer_data = {
+                        'first_name': customer.first_name,
+                        'last_name': customer.last_name
+                    }
+                    
+                    bike_data = {
+                        'make': bike.make,
+                        'model': bike.model,
+                        'rego': bike.rego
+                    }
+                    
+                    # Create uploads directory if it doesn't exist
+                    os.makedirs("uploads/signed_agreements", exist_ok=True)
+                    
+                    # Generate PDF
+                    pdf_filename = f"signed_agreement_rental_{rental.id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+                    pdf_path = os.path.join("uploads/signed_agreements", pdf_filename)
+                    
+                    generate_rental_agreement_pdf(rental_data, customer_data, bike_data, pdf_path)
+                    
+                    # Verify PDF was created
+                    if not os.path.exists(pdf_path):
+                        st.error("❌ Failed to generate agreement PDF. Please contact Sydney Motorbikes.")
+                        st.stop()
+                    
+                    # Update rental record
+                    rental.agreement_signed = True
+                    rental.signed_agreement_file = pdf_path
+                    rental.agreement_signed_date = datetime.now()
+                    
+                    # Mark token as used
+                    mark_token_used(signing_token_record, db)
+                    
+                    db.commit()
+                    
+                    st.success("✅ Agreement signed successfully!")
+                    st.balloons()
+                except Exception as e:
+                    st.error(f"❌ Error signing agreement: {str(e)}")
+                    st.info("Please contact Sydney Motorbikes at info@sydneymotorbike.au for assistance.")
+                    st.stop()
                 
                 st.info(f"""
                 **Thank you, {customer.first_name}!**

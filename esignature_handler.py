@@ -6,19 +6,58 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak
 from reportlab.lib.enums import TA_LEFT, TA_CENTER
-from datetime import datetime
+from datetime import datetime, timedelta
 import hashlib
 import secrets
+from database import get_db, close_db, SigningToken
 
-def generate_signing_token(rental_id):
-    """Generate a unique signing token for a rental"""
+def generate_signing_token(rental_id, db_session):
+    """Generate a unique signing token for a rental and store it in database"""
     secret = secrets.token_urlsafe(32)
     token = hashlib.sha256(f"{rental_id}_{secret}_{datetime.now()}".encode()).hexdigest()
+    
+    # Token expires in 7 days
+    expires_at = datetime.now() + timedelta(days=7)
+    
+    # Store token in database
+    signing_token = SigningToken(
+        rental_id=rental_id,
+        token=token,
+        used=False,
+        expires_at=expires_at
+    )
+    db_session.add(signing_token)
+    db_session.commit()
+    
     return token
 
-def generate_signing_url(rental_id):
+def validate_signing_token(rental_id, token, db_session):
+    """Validate a signing token and mark as used if valid"""
+    signing_token = db_session.query(SigningToken).filter(
+        SigningToken.rental_id == rental_id,
+        SigningToken.token == token
+    ).first()
+    
+    if not signing_token:
+        return False, "Invalid signing link"
+    
+    if signing_token.used:
+        return False, "This signing link has already been used"
+    
+    if signing_token.expires_at < datetime.now():
+        return False, "This signing link has expired"
+    
+    return True, signing_token
+
+def mark_token_used(signing_token, db_session):
+    """Mark a signing token as used"""
+    signing_token.used = True
+    signing_token.used_at = datetime.now()
+    db_session.commit()
+
+def generate_signing_url(rental_id, db_session):
     """Generate the signing URL for a rental agreement"""
-    token = generate_signing_token(rental_id)
+    token = generate_signing_token(rental_id, db_session)
     base_url = os.getenv("REPLIT_DOMAINS", "").split(",")[0] if os.getenv("REPLIT_DOMAINS") else "localhost:5000"
     if not base_url.startswith("http"):
         base_url = f"https://{base_url}" if "replit" in base_url else f"http://{base_url}"

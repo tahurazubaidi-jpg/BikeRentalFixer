@@ -152,34 +152,41 @@ try:
                     with col1:
                         if not rental.agreement_signed and st.button(f"📧 Send Agreement", key=f"send_{rental.id}"):
                             # Generate signing URL
-                            signing_url, token = generate_signing_url(rental.id)
-                            
-                            # Prepare rental details
-                            rental_details = {
-                                'bike_name': bike_name,
-                                'start_date': rental.start_date.strftime("%d %B %Y"),
-                                'end_date': rental.end_date.strftime("%d %B %Y"),
-                                'daily_rate': rental.daily_rate,
-                                'total_amount': rental.total_amount
-                            }
-                            
-                            # Send e-signature request email
-                            result = send_esignature_request(
-                                customer.email if customer and customer.email else "",
-                                customer_name,
-                                rental.id,
-                                rental_details,
-                                signing_url
-                            )
-                            
-                            if result.get('success'):
-                                rental.agreement_sent = True
-                                db.commit()
-                                st.session_state.agreement_sent = True
-                                st.session_state.agreement_customer = customer_name
-                                st.rerun()
-                            else:
-                                st.error(f"Failed to send agreement: {result.get('error')}")
+                            try:
+                                signing_url, token = generate_signing_url(rental.id, db)
+                                
+                                # Prepare rental details
+                                rental_details = {
+                                    'bike_name': bike_name,
+                                    'start_date': rental.start_date.strftime("%d %B %Y"),
+                                    'end_date': rental.end_date.strftime("%d %B %Y"),
+                                    'daily_rate': rental.daily_rate,
+                                    'total_amount': rental.total_amount
+                                }
+                                
+                                # Check if customer has email
+                                if not customer or not customer.email:
+                                    st.error("Customer email is required to send agreement")
+                                else:
+                                    # Send e-signature request email
+                                    result = send_esignature_request(
+                                        customer.email,
+                                        customer_name,
+                                        rental.id,
+                                        rental_details,
+                                        signing_url
+                                    )
+                                    
+                                    if result.get('success'):
+                                        rental.agreement_sent = True
+                                        db.commit()
+                                        st.session_state.agreement_sent = True
+                                        st.session_state.agreement_customer = customer_name
+                                        st.rerun()
+                                    else:
+                                        st.error(f"Failed to send agreement: {result.get('error')}")
+                            except Exception as e:
+                                st.error(f"Error sending agreement: {str(e)}")
                     
                     with col2:
                         if rental.status == "active" and st.button(f"✅ Complete", key=f"complete_{rental.id}"):
