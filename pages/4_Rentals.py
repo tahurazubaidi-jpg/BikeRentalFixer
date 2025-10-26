@@ -150,43 +150,50 @@ try:
                     col1, col2, col3, col4 = st.columns(4)
                     
                     with col1:
-                        if not rental.agreement_signed and st.button(f"📧 Send Agreement", key=f"send_{rental.id}"):
-                            # Generate signing URL
-                            try:
-                                signing_url, token = generate_signing_url(rental.id, db)
-                                
-                                # Prepare rental details
-                                rental_details = {
-                                    'bike_name': bike_name,
-                                    'start_date': rental.start_date.strftime("%d %B %Y"),
-                                    'end_date': rental.end_date.strftime("%d %B %Y"),
-                                    'daily_rate': rental.daily_rate,
-                                    'total_amount': rental.total_amount
-                                }
-                                
-                                # Check if customer has email
-                                if not customer or not customer.email:
-                                    st.error("Customer email is required to send agreement")
-                                else:
-                                    # Send e-signature request email
-                                    result = send_esignature_request(
-                                        customer.email,
-                                        customer_name,
-                                        rental.id,
-                                        rental_details,
-                                        signing_url
-                                    )
-                                    
-                                    if result.get('success'):
-                                        rental.agreement_sent = True
-                                        db.commit()
-                                        st.session_state.agreement_sent = True
-                                        st.session_state.agreement_customer = customer_name
-                                        st.rerun()
+                        if not rental.agreement_signed:
+                            # Store rental_id to avoid reference issues
+                            current_rental_id = rental.id
+                            if st.button(f"📧 Send Agreement", key=f"send_{current_rental_id}"):
+                                # Re-query rental to ensure we have the correct object
+                                try:
+                                    fresh_rental = db.query(Rental).filter(Rental.id == current_rental_id).first()
+                                    if not fresh_rental:
+                                        st.error("Rental not found")
                                     else:
-                                        st.error(f"Failed to send agreement: {result.get('error')}")
-                            except Exception as e:
-                                st.error(f"Error sending agreement: {str(e)}")
+                                        signing_url, token = generate_signing_url(fresh_rental.id, db)
+                                        
+                                        # Prepare rental details
+                                        rental_details = {
+                                            'bike_name': bike_name,
+                                            'start_date': fresh_rental.start_date.strftime("%d %B %Y"),
+                                            'end_date': fresh_rental.end_date.strftime("%d %B %Y"),
+                                            'daily_rate': fresh_rental.daily_rate,
+                                            'total_amount': fresh_rental.total_amount
+                                        }
+                                        
+                                        # Check if customer has email
+                                        if not customer or not customer.email:
+                                            st.error("Customer email is required to send agreement")
+                                        else:
+                                            # Send e-signature request email
+                                            result = send_esignature_request(
+                                                customer.email,
+                                                customer_name,
+                                                fresh_rental.id,
+                                                rental_details,
+                                                signing_url
+                                            )
+                                            
+                                            if result.get('success'):
+                                                fresh_rental.agreement_sent = True
+                                                db.commit()
+                                                st.session_state.agreement_sent = True
+                                                st.session_state.agreement_customer = customer_name
+                                                st.rerun()
+                                            else:
+                                                st.error(f"Failed to send agreement: {result.get('error')}")
+                                except Exception as e:
+                                    st.error(f"Error sending agreement: {str(e)}")
                     
                     with col2:
                         if rental.status == "active" and st.button(f"✅ Complete", key=f"complete_{rental.id}"):

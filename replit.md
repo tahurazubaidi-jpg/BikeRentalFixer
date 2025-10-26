@@ -4,6 +4,12 @@
 
 A comprehensive management system for a Sydney-based motorbike rental business. The application tracks customers, motorcycle inventory, service history, active rentals, bike swaps, payments, expenses, parts inventory, registration fees, insurance, and customer inquiries. The system provides both a Python/Streamlit interface and a modern React-based web application for business operations management.
 
+**Recent Updates (October 26, 2025)**:
+- Enhanced dashboard with customer rental statistics showing current/previous customers, weeks hired, and total amounts
+- Editable business settings (name, address, logo) in Settings page
+- Fixed email sending configuration to use info@sydneymotorbike.au
+- Improved e-signature workflow with proper rental ID handling
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
