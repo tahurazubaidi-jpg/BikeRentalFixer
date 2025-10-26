@@ -13,7 +13,46 @@ rental_id = query_params.get("rental_id", None)
 token = query_params.get("token", None)
 
 if not rental_id or not token:
-    st.error("❌ Invalid signing link. Please check your email for the correct link.")
+    # Show informative message when page is accessed without parameters (e.g., from sidebar)
+    col_logo, col_title = st.columns([1, 4])
+    with col_logo:
+        try:
+            st.image("attached_assets/logo_1761496328829.jpeg", width=120)
+        except:
+            st.write("✍️")
+    with col_title:
+        st.title("Sydney Motorbikes")
+        st.caption("Electronic Agreement Signing")
+    
+    st.divider()
+    
+    st.info("🔐 **This Page is For Customers Only**")
+    
+    st.markdown("""
+    ### How to Access This Page:
+    
+    This page is used by customers to electronically sign their rental agreements.
+    
+    **For Customers:**
+    - You will receive an email with a unique signing link
+    - Click the "SIGN AGREEMENT NOW" button in your email
+    - The link will bring you to this page with your rental details
+    
+    **For Staff:**
+    - This page cannot be accessed from the sidebar menu
+    - To send an agreement to a customer:
+      1. Go to the **Rentals** page
+      2. Find the rental
+      3. Click the **"📧 Send Agreement"** button
+      4. The customer will receive an email with their unique signing link
+    
+    ---
+    
+    📧 **Questions?** Contact us at info@sydneymotorbike.au
+    """)
+    
+    st.divider()
+    st.caption("Sydney Motorbike Rentals Management System © 2025")
     st.stop()
 
 db = get_db()
