@@ -1,0 +1,172 @@
+import streamlit as st
+import pandas as pd
+from datetime import date
+from database import get_db, close_db, Customer
+from sqlalchemy import or_
+
+st.set_page_config(page_title="Customers", page_icon="👥", layout="wide")
+
+st.title("👥 Customer Management")
+
+db = get_db()
+
+try:
+    tab1, tab2 = st.tabs(["View Customers", "Add New Customer"])
+    
+    with tab1:
+        st.subheader("Customer Directory")
+        
+        col1, col2 = st.columns([3, 1])
+        with col1:
+            search = st.text_input("🔍 Search customers", placeholder="Search by name, email, phone...")
+        
+        with col2:
+            st.write("")
+            st.write("")
+            refresh = st.button("🔄 Refresh", use_container_width=True)
+        
+        customers_query = db.query(Customer)
+        if search:
+            search_term = f"%{search}%"
+            customers_query = customers_query.filter(
+                or_(
+                    Customer.first_name.ilike(search_term),
+                    Customer.last_name.ilike(search_term),
+                    Customer.email.ilike(search_term),
+                    Customer.phone.ilike(search_term)
+                )
+            )
+        
+        customers = customers_query.order_by(Customer.created_at.desc()).all()
+        
+        if customers:
+            st.write(f"Found {len(customers)} customer(s)")
+            
+            for customer in customers:
+                with st.expander(f"{customer.first_name} {customer.last_name} - {customer.email or 'No email'}"):
+                    col1, col2, col3 = st.columns(3)
+                    
+                    with col1:
+                        st.write("**Personal Information**")
+                        st.write(f"📧 Email: {customer.email or 'N/A'}")
+                        st.write(f"📱 Phone: {customer.phone or 'N/A'}")
+                        st.write(f"🎂 DOB: {customer.date_of_birth or 'N/A'}")
+                    
+                    with col2:
+                        st.write("**Address**")
+                        st.write(f"{customer.address or 'N/A'}")
+                        st.write(f"{customer.city or ''} {customer.state or ''} {customer.postcode or ''}")
+                        st.write(f"{customer.country or 'N/A'}")
+                    
+                    with col3:
+                        st.write("**License & Passport**")
+                        st.write(f"🪪 License: {customer.license_number or 'N/A'}")
+                        st.write(f"Type: {customer.license_type or 'N/A'}")
+                        st.write(f"Expires: {customer.license_expiry or 'N/A'}")
+                        st.write(f"🛂 Passport: {customer.passport_number or 'N/A'}")
+                    
+                    st.divider()
+                    
+                    col1, col2 = st.columns([1, 4])
+                    with col1:
+                        if st.button(f"🗑️ Delete", key=f"del_{customer.id}"):
+                            db.delete(customer)
+                            db.commit()
+                            st.success(f"Deleted customer: {customer.first_name} {customer.last_name}")
+                            st.rerun()
+                    
+                    with col2:
+                        st.caption(f"Customer ID: {customer.id} | Created: {customer.created_at.strftime('%Y-%m-%d')}")
+        else:
+            st.info("No customers found. Add your first customer using the 'Add New Customer' tab.")
+    
+    with tab2:
+        st.subheader("Add New Customer")
+        
+        with st.form("add_customer_form"):
+            st.write("**Personal Information**")
+            col1, col2 = st.columns(2)
+            with col1:
+                first_name = st.text_input("First Name *", key="first_name")
+                last_name = st.text_input("Last Name *", key="last_name")
+                email = st.text_input("Email", key="email")
+            with col2:
+                phone = st.text_input("Phone", key="phone")
+                date_of_birth = st.date_input("Date of Birth", value=None, key="dob")
+            
+            st.divider()
+            st.write("**Address**")
+            col1, col2 = st.columns(2)
+            with col1:
+                address = st.text_input("Street Address", key="address")
+                city = st.text_input("City", key="city")
+            with col2:
+                state = st.text_input("State", key="state")
+                postcode = st.text_input("Postcode", key="postcode")
+                country = st.text_input("Country", value="Australia", key="country")
+            
+            st.divider()
+            st.write("**License Information**")
+            col1, col2 = st.columns(2)
+            with col1:
+                license_number = st.text_input("License Number", key="license_number")
+                license_type = st.selectbox("License Type", ["", "Learner", "P1", "P2", "Full", "International"], key="license_type")
+            with col2:
+                license_state = st.text_input("License State", value="NSW", key="license_state")
+                license_expiry = st.date_input("License Expiry", value=None, key="license_expiry")
+            
+            st.divider()
+            st.write("**Passport Information**")
+            col1, col2 = st.columns(2)
+            with col1:
+                passport_number = st.text_input("Passport Number", key="passport_number")
+                passport_country = st.text_input("Passport Country", key="passport_country")
+            with col2:
+                passport_expiry = st.date_input("Passport Expiry", value=None, key="passport_expiry")
+            
+            st.divider()
+            st.write("**Bank Details**")
+            col1, col2 = st.columns(2)
+            with col1:
+                bank_name = st.text_input("Bank Name", key="bank_name")
+                account_name = st.text_input("Account Name", key="account_name")
+            with col2:
+                bsb = st.text_input("BSB", key="bsb")
+                account_number = st.text_input("Account Number", key="account_number")
+            
+            submitted = st.form_submit_button("Add Customer", type="primary", use_container_width=True)
+            
+            if submitted:
+                if not first_name or not last_name:
+                    st.error("First Name and Last Name are required!")
+                else:
+                    new_customer = Customer(
+                        first_name=first_name,
+                        last_name=last_name,
+                        email=email if email else None,
+                        phone=phone if phone else None,
+                        address=address if address else None,
+                        city=city if city else None,
+                        state=state if state else None,
+                        postcode=postcode if postcode else None,
+                        country=country if country else None,
+                        date_of_birth=date_of_birth if date_of_birth else None,
+                        license_number=license_number if license_number else None,
+                        license_type=license_type if license_type else None,
+                        license_state=license_state if license_state else None,
+                        license_expiry=license_expiry if license_expiry else None,
+                        passport_number=passport_number if passport_number else None,
+                        passport_country=passport_country if passport_country else None,
+                        passport_expiry=passport_expiry if passport_expiry else None,
+                        bank_name=bank_name if bank_name else None,
+                        account_name=account_name if account_name else None,
+                        bsb=bsb if bsb else None,
+                        account_number=account_number if account_number else None
+                    )
+                    db.add(new_customer)
+                    db.commit()
+                    st.success(f"Customer {first_name} {last_name} added successfully!")
+                    st.rerun()
+
+finally:
+    close_db(db)
