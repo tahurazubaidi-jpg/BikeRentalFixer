@@ -105,6 +105,12 @@ class Rental(Base):
     odometer_end = Column(Integer, nullable=True)
     notes = Column(Text)
     
+    # E-signature fields
+    agreement_sent = Column(Boolean, default=False)
+    agreement_signed = Column(Boolean, default=False)
+    signed_agreement_file = Column(String(500), nullable=True)
+    agreement_signed_date = Column(DateTime, nullable=True)
+    
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

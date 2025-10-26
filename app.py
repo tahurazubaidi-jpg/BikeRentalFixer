@@ -13,7 +13,18 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-st.title("🏍️ Sydney Motorbike Rentals - Dashboard")
+# Professional Dashboard Header with Logo
+col_logo, col_title = st.columns([1, 4])
+with col_logo:
+    try:
+        st.image("attached_assets/logo_1761496328829.jpeg", width=120)
+    except:
+        st.write("🏍️")
+with col_title:
+    st.title("Sydney Motorbikes")
+    st.caption("Professional Bike Rental Management System | ABN: 79 580 956 804")
+
+st.divider()
 
 db = get_db()
 
