@@ -1,0 +1,69 @@
+========================================
+SYDNEY MOTORBIKE RENTAL - QUICK START
+========================================
+
+STEP 1: INSTALL NODE.JS
+------------------------
+Download and install Node.js 18 or higher from:
+https://nodejs.org/
+
+Verify installation:
+  node --version
+  npm --version
+
+
+STEP 2: EXTRACT & INSTALL
+--------------------------
+1. Extract this ZIP file to a folder
+2. Open terminal/command prompt in that folder
+3. Run: npm install
+
+
+STEP 3: CONFIGURE
+-----------------
+Create a file named ".env" in the root folder with:
+
+DATABASE_URL=file:./rental-data.sqlite
+SESSION_SECRET=change-this-to-random-secret-key
+
+
+STEP 4: RUN THE APP
+-------------------
+Run: npm run dev
+
+Open browser: http://localhost:5000
+
+
+THAT'S IT! 🎉
+Your rental management app is running!
+
+
+FOR GMAIL LOGIN:
+----------------
+See README-DEPLOYMENT.md for complete Gmail/Google
+OAuth setup instructions.
+
+
+NEED HELP?
+----------
+Check README-DEPLOYMENT.md for:
+- Full setup guide
+- Gmail login configuration
+- Deployment options
+- Troubleshooting
+
+
+WHAT'S INCLUDED:
+----------------
+✓ Customer Management
+✓ Bike Inventory
+✓ Rental Tracking  
+✓ Service History
+✓ Payments & Expenses
+✓ Bike Swaps
+✓ Parts Inventory
+✓ Registration Fees
+✓ Insurance Tracking
+✓ Customer Inquiries
+
+========================================

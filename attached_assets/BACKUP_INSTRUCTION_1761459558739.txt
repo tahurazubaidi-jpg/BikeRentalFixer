@@ -1,0 +1,132 @@
+================================================================================
+SYDNEY MOTORBIKE RENTAL - BACKUP & SETUP INSTRUCTIONS
+================================================================================
+
+PROJECT INFORMATION:
+- Application: Sydney Motorbike Rental Management System
+- Technology: Node.js, React, PostgreSQL, TypeScript
+- Features: Customer management, bike inventory, rentals, swaps, payments, emails
+
+================================================================================
+OPTION 1: REPLIT WEB ACCESS (EASIEST - NO DOWNLOAD NEEDED)
+================================================================================
+
+You can access your application from ANY computer by:
+1. Go to: https://replit.com
+2. Log in with your account
+3. Open this project
+4. Everything works - no setup needed!
+
+This is 100% FREE on Replit's free tier.
+
+================================================================================
+OPTION 2: DOWNLOAD & RUN ON YOUR PC
+================================================================================
+
+WHAT YOU NEED TO INSTALL (ONE-TIME):
+1. Node.js: https://nodejs.org (download LTS version)
+2. PostgreSQL: https://www.postgresql.org/download/
+3. Git: https://git-scm.com/downloads
+
+AFTER DOWNLOADING THIS PROJECT:
+
+Step 1: Extract files to a folder (example: C:\sydney-motorbike-rental)
+
+Step 2: Open Command Prompt and navigate to folder:
+   cd C:\sydney-motorbike-rental
+
+Step 3: Install dependencies:
+   npm install
+
+Step 4: Set up database:
+   - Create PostgreSQL database named "motorbike_rental"
+   - Create file named .env with:
+     DATABASE_URL=postgresql://username:password@localhost:5432/motorbike_rental
+     RESEND_API_KEY=your_resend_api_key_here
+
+Step 5: Push database schema:
+   npm run db:push
+
+Step 6: Run application:
+   npm run dev
+
+Step 7: Open browser:
+   http://localhost:5000
+
+================================================================================
+IMPORTANT FILES IN THIS PROJECT:
+================================================================================
+
+/client/                 - Frontend React application
+/server/                 - Backend Express server
+/shared/schema.ts        - Database tables and types
+package.json             - Dependencies list
+drizzle.config.ts        - Database configuration
+vite.config.ts           - Build configuration
+
+================================================================================
+YOUR DATABASE TABLES:
+================================================================================
+
+- customers (54 fields including documents, licenses, addresses)
+- bikes (25 fields including make, model, rego, VIN, status)
+- rentals (rental agreements with signatures)
+- bike_swaps (swap records with signatures)
+- service_history (maintenance records)
+- payments_revenue (financial tracking)
+- expenses (business expenses)
+- parts (parts inventory)
+- inquiries (customer inquiries)
+- rego_fees (registration tracking)
+- yearly_insurance (insurance tracking)
+
+================================================================================
+EMAIL CONFIGURATION:
+================================================================================
+
+Your email system uses Resend API
+- Domain: sydneymotorbikes.au (verified)
+- All emails CC: info@sydneymotorbikes.au
+- Get API key from: https://resend.com
+
+================================================================================
+FEATURES INCLUDED:
+================================================================================
+
+✓ Customer Management (search, create, view, edit)
+✓ Bike Inventory (bikes & cars with soft delete)
+✓ Rental Agreements (two-step with e-signature)
+✓ Bike Swaps (two-step with e-signature and email)
+✓ Service History Tracking
+✓ Payment & Revenue Management
+✓ Expense Tracking
+✓ Parts Inventory
+✓ Registration Fee Tracking
+✓ Insurance Tracking
+✓ Financial Analytics Dashboard
+✓ Customer Inquiry Management
+✓ Bulk Email with Attachments
+✓ Document Storage with Object Storage
+✓ Public Customer Application Form
+✓ Remote Signature Collection
+
+================================================================================
+NEED CHANGES IN THE FUTURE?
+================================================================================
+
+1. Come back to Replit (free)
+2. Open this project
+3. Tell the AI what changes you need
+4. Download updated version again
+
+================================================================================
+SUPPORT:
+================================================================================
+
+If you need help:
+- Return to Replit and ask for assistance
+- All your data is safely stored in the database
+- Replit backups your code automatically
+
+================================================================================
+{\rtf1}
