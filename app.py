@@ -153,8 +153,10 @@ try:
                         active_rental = rental
                     
                     # Calculate days for completed and active rentals
-                    if rental.end_date and rental.start_date:
-                        days = (rental.end_date - rental.start_date).days + 1
+                    if rental.start_date:
+                        # For active rentals without end_date, use today as end date
+                        end = rental.end_date if rental.end_date else date.today()
+                        days = (end - rental.start_date).days + 1
                         total_days += days
                     
                     if rental.total_amount:
@@ -167,12 +169,23 @@ try:
                 display_rental = active_rental if active_rental else latest_rental
                 bike = db.query(Bike).filter(Bike.id == display_rental.bike_id).first() if display_rental else None
                 
+                # Handle end date display - show "Ongoing" for active rentals without end date
+                if display_rental:
+                    hire_start = display_rental.start_date.strftime("%d %b %Y")
+                    if display_rental.end_date:
+                        hire_end = display_rental.end_date.strftime("%d %b %Y")
+                    else:
+                        hire_end = "Ongoing"
+                else:
+                    hire_start = "N/A"
+                    hire_end = "N/A"
+                
                 rental_summary.append({
                     "Customer": f"{customer.first_name} {customer.last_name}",
                     "Status": "🟢 Active" if active_rental else "⚫ Previous",
                     "Current/Last Bike": f"{bike.make} {bike.model}" if bike else "N/A",
-                    "Hire Start": display_rental.start_date.strftime("%d %b %Y") if display_rental else "N/A",
-                    "Hire End": display_rental.end_date.strftime("%d %b %Y") if display_rental else "N/A",
+                    "Hire Start": hire_start,
+                    "Hire End": hire_end,
                     "Total Weeks Hired": f"{total_weeks} weeks",
                     "Total Amount": f"${total_amount:,.2f}",
                     "# of Rentals": len(customer_rental_records)
