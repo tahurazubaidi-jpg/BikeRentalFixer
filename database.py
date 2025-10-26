@@ -45,6 +45,11 @@ class Customer(Base):
     bsb = Column(String(20))
     account_number = Column(String(50))
     
+    # Document file paths
+    license_file = Column(String(500))
+    passport_file = Column(String(500))
+    bank_details_file = Column(String(500))
+    
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -70,6 +75,12 @@ class Bike(Base):
     purchase_price = Column(Float)
     notes = Column(Text)
     is_deleted = Column(Boolean, default=False)
+    
+    # Condition photo files
+    photo_front = Column(String(500))
+    photo_back = Column(String(500))
+    photo_left = Column(String(500))
+    photo_right = Column(String(500))
     
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

@@ -3,6 +3,8 @@ import pandas as pd
 from datetime import date
 from database import get_db, close_db, Bike
 from sqlalchemy import or_
+from file_utils import save_uploaded_file
+import os
 
 st.set_page_config(page_title="Bikes", page_icon="🏍️", layout="wide")
 
@@ -85,6 +87,22 @@ try:
                         st.write("**Notes:**")
                         st.write(bike.notes)
                     
+                    if bike.photo_front or bike.photo_back or bike.photo_left or bike.photo_right:
+                        st.write("**📸 Condition Photos**")
+                        photo_cols = st.columns(4)
+                        if bike.photo_front and os.path.exists(bike.photo_front):
+                            with photo_cols[0]:
+                                st.image(bike.photo_front, caption="Front", use_container_width=True)
+                        if bike.photo_back and os.path.exists(bike.photo_back):
+                            with photo_cols[1]:
+                                st.image(bike.photo_back, caption="Back", use_container_width=True)
+                        if bike.photo_left and os.path.exists(bike.photo_left):
+                            with photo_cols[2]:
+                                st.image(bike.photo_left, caption="Left", use_container_width=True)
+                        if bike.photo_right and os.path.exists(bike.photo_right):
+                            with photo_cols[3]:
+                                st.image(bike.photo_right, caption="Right", use_container_width=True)
+                    
                     st.divider()
                     col1, col2 = st.columns([1, 4])
                     with col1:
@@ -144,6 +162,18 @@ try:
             
             notes = st.text_area("Notes", key="notes")
             
+            st.divider()
+            st.write("**📸 Condition Photos (Optional)**")
+            col1, col2, col3, col4 = st.columns(4)
+            with col1:
+                photo_front = st.file_uploader("Front View", type=["jpg", "jpeg", "png"], key="photo_front")
+            with col2:
+                photo_back = st.file_uploader("Back View", type=["jpg", "jpeg", "png"], key="photo_back")
+            with col3:
+                photo_left = st.file_uploader("Left Side", type=["jpg", "jpeg", "png"], key="photo_left")
+            with col4:
+                photo_right = st.file_uploader("Right Side", type=["jpg", "jpeg", "png"], key="photo_right")
+            
             submitted = st.form_submit_button("Add Bike", type="primary", use_container_width=True)
             
             if submitted:
@@ -178,6 +208,25 @@ try:
                             is_deleted=False
                         )
                         db.add(new_bike)
+                        db.commit()
+                        db.refresh(new_bike)
+                        
+                        if photo_front:
+                            file_path = save_uploaded_file(photo_front, "bikes", f"bike_{new_bike.id}_front")
+                            new_bike.photo_front = file_path
+                        
+                        if photo_back:
+                            file_path = save_uploaded_file(photo_back, "bikes", f"bike_{new_bike.id}_back")
+                            new_bike.photo_back = file_path
+                        
+                        if photo_left:
+                            file_path = save_uploaded_file(photo_left, "bikes", f"bike_{new_bike.id}_left")
+                            new_bike.photo_left = file_path
+                        
+                        if photo_right:
+                            file_path = save_uploaded_file(photo_right, "bikes", f"bike_{new_bike.id}_right")
+                            new_bike.photo_right = file_path
+                        
                         db.commit()
                         st.success(f"Bike {make} {model} added successfully!")
                         st.rerun()

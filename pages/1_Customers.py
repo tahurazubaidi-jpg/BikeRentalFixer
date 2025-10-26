@@ -3,6 +3,8 @@ import pandas as pd
 from datetime import date
 from database import get_db, close_db, Customer
 from sqlalchemy import or_
+from file_utils import save_uploaded_file
+import os
 
 st.set_page_config(page_title="Customers", page_icon="👥", layout="wide")
 
@@ -64,6 +66,19 @@ try:
                         st.write(f"Type: {customer.license_type or 'N/A'}")
                         st.write(f"Expires: {customer.license_expiry or 'N/A'}")
                         st.write(f"🛂 Passport: {customer.passport_number or 'N/A'}")
+                    
+                    if customer.license_file or customer.passport_file or customer.bank_details_file:
+                        st.write("**📎 Documents**")
+                        col1, col2, col3 = st.columns(3)
+                        with col1:
+                            if customer.license_file and os.path.exists(customer.license_file):
+                                st.write("✅ License document uploaded")
+                        with col2:
+                            if customer.passport_file and os.path.exists(customer.passport_file):
+                                st.write("✅ Passport document uploaded")
+                        with col3:
+                            if customer.bank_details_file and os.path.exists(customer.bank_details_file):
+                                st.write("✅ Bank details uploaded")
                     
                     st.divider()
                     
@@ -134,6 +149,16 @@ try:
                 bsb = st.text_input("BSB", key="bsb")
                 account_number = st.text_input("Account Number", key="account_number")
             
+            st.divider()
+            st.write("**📎 Upload Documents (Optional)**")
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                license_file = st.file_uploader("License Document", type=["pdf", "jpg", "jpeg", "png"], key="license_file")
+            with col2:
+                passport_file = st.file_uploader("Passport Document", type=["pdf", "jpg", "jpeg", "png"], key="passport_file")
+            with col3:
+                bank_file = st.file_uploader("Bank Details", type=["pdf", "jpg", "jpeg", "png"], key="bank_file")
+            
             submitted = st.form_submit_button("Add Customer", type="primary", use_container_width=True)
             
             if submitted:
@@ -164,6 +189,21 @@ try:
                         account_number=account_number if account_number else None
                     )
                     db.add(new_customer)
+                    db.commit()
+                    db.refresh(new_customer)
+                    
+                    if license_file:
+                        file_path = save_uploaded_file(license_file, "customers", f"customer_{new_customer.id}_license")
+                        new_customer.license_file = file_path
+                    
+                    if passport_file:
+                        file_path = save_uploaded_file(passport_file, "customers", f"customer_{new_customer.id}_passport")
+                        new_customer.passport_file = file_path
+                    
+                    if bank_file:
+                        file_path = save_uploaded_file(bank_file, "customers", f"customer_{new_customer.id}_bank")
+                        new_customer.bank_details_file = file_path
+                    
                     db.commit()
                     st.success(f"Customer {first_name} {last_name} added successfully!")
                     st.rerun()
