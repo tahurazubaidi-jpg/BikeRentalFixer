@@ -216,3 +216,70 @@ def send_payment_receipt(customer_email, customer_name, payment_details, attachm
         return {"success": True, "id": email.get("id")}
     except Exception as e:
         return {"success": False, "error": str(e)}
+
+
+def send_custom_email(to_email, to_name, subject, message, attachment_path=None, cc_business=True):
+    """Send a custom email with optional attachment"""
+    resend.api_key = os.environ.get("RESEND_API_KEY")
+    
+    if not resend.api_key:
+        return {"success": False, "error": "RESEND_API_KEY not configured"}
+    
+    try:
+        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        
+        # Format message as HTML with proper styling
+        html_message = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+                .header {{ background-color: #2c3e50; color: white; padding: 20px; text-align: center; }}
+                .content {{ background-color: #f9f9f9; padding: 30px; border-radius: 5px; margin-top: 20px; }}
+                .footer {{ margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 12px; color: #777; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>Sydney Motorbikes</h1>
+                    <p>ABN: 79 580 956 804</p>
+                </div>
+                <div class="content">
+                    <p>Dear {to_name},</p>
+                    {message.replace(chr(10), '<br>')}
+                </div>
+                <div class="footer">
+                    <p>Sydney Motorbikes<br>
+                    2/65 Denman Avenue, Wiley Park NSW 2195<br>
+                    Email: {BUSINESS_EMAIL}</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        params = {
+            "from": sender_email,
+            "to": [to_email],
+            "subject": subject,
+            "html": html_message
+        }
+        
+        if cc_business:
+            params["cc"] = [BUSINESS_EMAIL]
+        
+        if attachment_path and os.path.exists(attachment_path):
+            with open(attachment_path, 'rb') as f:
+                file_content = f.read()
+            params["attachments"] = [{
+                "filename": os.path.basename(attachment_path),
+                "content": base64.b64encode(file_content).decode('utf-8')
+            }]
+        
+        email = resend.Emails.send(params)
+        return {"success": True, "id": email.get("id")}
+    except Exception as e:
+        return {"success": False, "error": str(e)}

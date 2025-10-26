@@ -21,6 +21,55 @@ with col_title:
 
 st.divider()
 
+# Email setup instructions
+if 'show_email_setup' not in st.session_state:
+    st.session_state.show_email_setup = False
+
+if st.button("📧 Email Setup Instructions"):
+    st.session_state.show_email_setup = not st.session_state.show_email_setup
+
+if st.session_state.show_email_setup:
+    with st.expander("📧 How to Set Up Email Sending", expanded=True):
+        st.markdown("""
+        ### Setting Up Resend for Email Sending
+        
+        Your system uses **Resend** for sending professional emails. To send emails, you need to verify your domain.
+        
+        #### Steps to Verify Your Domain:
+        
+        1. **Go to Resend Dashboard**
+           - Visit: https://resend.com
+           - Log in to your account
+        
+        2. **Add Your Domain**
+           - Navigate to **Domains** section
+           - Click **Add Domain**
+           - Enter: `sydneymotorbike.au` (or use a subdomain like `mail.sydneymotorbike.au`)
+        
+        3. **Get DNS Records**
+           - Resend will provide you with DNS records (SPF and DKIM)
+           - Copy these records
+        
+        4. **Add DNS Records to Your Domain Provider**
+           - Go to your domain provider (GoDaddy, Namecheap, Cloudflare, etc.)
+           - Add the DNS records Resend provided
+           - This usually takes 5-15 minutes to verify
+        
+        5. **Verify Domain in Resend**
+           - Click **Verify DNS Records** in Resend
+           - Once verified, you can send emails!
+        
+        #### Current Sender Email:
+        - **From:** Sydney Motorbikes <info@sydneymotorbike.au>
+        - **CC:** info@sydneymotorbike.au (optional, can be disabled per email)
+        
+        #### Troubleshooting:
+        - If emails fail to send, check if your domain is verified in Resend
+        - Error messages will show if there's a domain verification issue
+        - Contact Resend support if you need help with DNS setup
+        """)
+    st.divider()
+
 # Initialize session state for success messages
 if 'customer_saved' not in st.session_state:
     st.session_state.customer_saved = False
@@ -106,16 +155,79 @@ try:
                     
                     st.divider()
                     
-                    col1, col2 = st.columns([1, 4])
+                    # Action buttons
+                    col1, col2, col3 = st.columns([1, 1, 3])
                     with col1:
-                        if st.button(f"🗑️ Delete", key=f"del_{customer.id}"):
+                        if st.button(f"📧 Email", key=f"email_{customer.id}", use_container_width=True):
+                            st.session_state[f'show_email_form_{customer.id}'] = True
+                            st.rerun()
+                    
+                    with col2:
+                        if st.button(f"🗑️ Delete", key=f"del_{customer.id}", use_container_width=True):
                             db.delete(customer)
                             db.commit()
                             st.success(f"Deleted customer: {customer.first_name} {customer.last_name}")
                             st.rerun()
                     
-                    with col2:
+                    with col3:
                         st.caption(f"Customer ID: {customer.id} | Created: {customer.created_at.strftime('%Y-%m-%d')}")
+                    
+                    # Show email form if button was clicked
+                    if st.session_state.get(f'show_email_form_{customer.id}', False):
+                        st.divider()
+                        st.subheader(f"📧 Send Email to {customer.first_name} {customer.last_name}")
+                        
+                        with st.form(key=f"email_form_{customer.id}"):
+                            subject = st.text_input("Subject *", key=f"subject_{customer.id}")
+                            message = st.text_area("Message *", height=150, key=f"message_{customer.id}",
+                                                   placeholder="Write your message here...")
+                            
+                            attachment = st.file_uploader("Attach File (optional)", 
+                                                         type=['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'txt'],
+                                                         key=f"attachment_{customer.id}")
+                            
+                            cc_business = st.checkbox("CC info@sydneymotorbike.au", value=True, key=f"cc_{customer.id}")
+                            
+                            col1, col2 = st.columns([1, 1])
+                            with col1:
+                                send_btn = st.form_submit_button("📤 Send Email", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if send_btn:
+                                if not customer.email:
+                                    st.error("❌ This customer doesn't have an email address!")
+                                elif not subject or not message:
+                                    st.error("❌ Please fill in both subject and message!")
+                                else:
+                                    from email_notifications import send_custom_email
+                                    
+                                    attachment_path = None
+                                    if attachment:
+                                        attachment_path = save_uploaded_file(attachment, "email_attachments")
+                                    
+                                    result = send_custom_email(
+                                        to_email=customer.email,
+                                        to_name=f"{customer.first_name} {customer.last_name}",
+                                        subject=subject,
+                                        message=message,
+                                        attachment_path=attachment_path,
+                                        cc_business=cc_business
+                                    )
+                                    
+                                    if result["success"]:
+                                        st.success(f"✅ Email sent successfully to {customer.email}!")
+                                        st.balloons()
+                                        st.session_state[f'show_email_form_{customer.id}'] = False
+                                        st.rerun()
+                                    else:
+                                        st.error(f"❌ Failed to send email: {result['error']}")
+                                        if "domain" in result['error'].lower() or "verify" in result['error'].lower():
+                                            st.warning("⚠️ You need to verify your domain (sydneymotorbike.au) in Resend. Check the instructions below.")
+                            
+                            if cancel_btn:
+                                st.session_state[f'show_email_form_{customer.id}'] = False
+                                st.rerun()
         else:
             st.info("No customers found. Add your first customer using the 'Add New Customer' tab.")
     
