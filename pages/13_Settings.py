@@ -13,7 +13,7 @@ DEFAULT_SETTINGS = {
     "business_name": "Sydney Motorbikes",
     "business_abn": "79 580 956 804",
     "business_address": "2/65 Denman Avenue, Wiley Park NSW 2195",
-    "contact_email": "info@sydneymotorbike.au",
+    "contact_email": "info@sydneymotorbikes.au",
     "logo_path": "attached_assets/logo_1761496328829.jpeg"
 }
 
@@ -84,7 +84,7 @@ with col1:
 with col2:
     contact_email = st.text_input(
         "Contact Email",
-        value=st.session_state.settings.get("contact_email", "info@sydneymotorbike.au"),
+        value=st.session_state.settings.get("contact_email", "info@sydneymotorbikes.au"),
         help="Primary business email address"
     )
     
@@ -138,7 +138,7 @@ with col1:
     
     sender_email = st.text_input(
         "Sender Email Address",
-        value="info@sydneymotorbike.au",
+        value="info@sydneymotorbikes.au",
         help="The email address that appears as the sender"
     )
     
@@ -156,7 +156,7 @@ with col1:
     
     business_cc_email = st.text_input(
         "Business CC Email",
-        value="info@sydneymotorbike.au",
+        value="info@sydneymotorbikes.au",
         help="Email address to receive copies of all customer communications",
         disabled=not cc_business
     )

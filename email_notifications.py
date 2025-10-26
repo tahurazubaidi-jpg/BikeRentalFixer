@@ -2,7 +2,7 @@ import os
 import resend
 import base64
 
-BUSINESS_EMAIL = "info@sydneymotorbike.au"
+BUSINESS_EMAIL = "info@sydneymotorbikes.au"
 
 def send_rental_agreement_email(customer_email, customer_name, rental_details, attachment_path=None, cc_business=True):
     """Send rental agreement email to customer"""
@@ -12,7 +12,7 @@ def send_rental_agreement_email(customer_email, customer_name, rental_details, a
         return {"success": False, "error": "RESEND_API_KEY not configured"}
     
     try:
-        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        sender_email = "Sydney Motorbikes <info@sydneymotorbikes.au>"
         
         params = {
             "from": sender_email,
@@ -62,7 +62,7 @@ def send_esignature_request(customer_email, customer_name, rental_id, rental_det
     
     try:
         # Use verified sender email - update this to your verified domain in Resend
-        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        sender_email = "Sydney Motorbikes <info@sydneymotorbikes.au>"
         
         params = {
             "from": sender_email,
@@ -139,7 +139,7 @@ def send_bike_swap_notification(customer_email, customer_name, swap_details, cc_
         return {"success": False, "error": "RESEND_API_KEY not configured"}
     
     try:
-        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        sender_email = "Sydney Motorbikes <info@sydneymotorbikes.au>"
         
         params = {
             "from": sender_email,
@@ -178,7 +178,7 @@ def send_payment_receipt(customer_email, customer_name, payment_details, attachm
         return {"success": False, "error": "RESEND_API_KEY not configured"}
     
     try:
-        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        sender_email = "Sydney Motorbikes <info@sydneymotorbikes.au>"
         
         params = {
             "from": sender_email,
@@ -226,7 +226,7 @@ def send_custom_email(to_email, to_name, subject, message, attachment_path=None,
         return {"success": False, "error": "RESEND_API_KEY not configured"}
     
     try:
-        sender_email = "Sydney Motorbikes <info@sydneymotorbike.au>"
+        sender_email = "Sydney Motorbikes <info@sydneymotorbikes.au>"
         
         # Format message as HTML with proper styling
         html_message = f"""

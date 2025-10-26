@@ -7,8 +7,9 @@ A comprehensive management system for a Sydney-based motorbike rental business. 
 **Recent Updates (October 26, 2025)**:
 - Enhanced dashboard with customer rental statistics showing current/previous customers, weeks hired, and total amounts
 - Editable business settings (name, address, logo) in Settings page
-- Fixed email sending configuration to use info@sydneymotorbike.au
+- Fixed email sending configuration to use info@sydneymotorbikes.au (correct domain)
 - Improved e-signature workflow with proper rental ID handling
+- Added custom email feature to Customers page with attachment support
 
 ## User Preferences
 

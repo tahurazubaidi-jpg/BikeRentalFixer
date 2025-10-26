@@ -48,7 +48,7 @@ if not rental_id or not token:
     
     ---
     
-    📧 **Questions?** Contact us at info@sydneymotorbike.au
+    📧 **Questions?** Contact us at info@sydneymotorbikes.au
     """)
     
     st.divider()
@@ -63,7 +63,7 @@ try:
     
     if not is_valid:
         st.error(f"❌ {result}")
-        st.info("Please contact Sydney Motorbikes at info@sydneymotorbike.au if you need assistance.")
+        st.info("Please contact Sydney Motorbikes at info@sydneymotorbikes.au if you need assistance.")
         st.stop()
     
     signing_token_record = result
@@ -285,7 +285,7 @@ try:
                     st.balloons()
                 except Exception as e:
                     st.error(f"❌ Error signing agreement: {str(e)}")
-                    st.info("Please contact Sydney Motorbikes at info@sydneymotorbike.au for assistance.")
+                    st.info("Please contact Sydney Motorbikes at info@sydneymotorbikes.au for assistance.")
                     st.stop()
                 
                 st.info(f"""
@@ -299,7 +299,7 @@ try:
                 - Bring your driver's license
                 - Arrive on time for your booking
                 - Inspect the vehicle before departure
-                - Contact us at info@sydneymotorbike.au if you have any questions
+                - Contact us at info@sydneymotorbikes.au if you have any questions
                 
                 Have a great ride! 🏍️
                 """)

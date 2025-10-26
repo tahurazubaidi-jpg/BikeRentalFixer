@@ -44,7 +44,7 @@ if st.session_state.show_email_setup:
         2. **Add Your Domain**
            - Navigate to **Domains** section
            - Click **Add Domain**
-           - Enter: `sydneymotorbike.au` (or use a subdomain like `mail.sydneymotorbike.au`)
+           - Enter: `sydneymotorbikes.au` (or use a subdomain like `mail.sydneymotorbikes.au`)
         
         3. **Get DNS Records**
            - Resend will provide you with DNS records (SPF and DKIM)
@@ -60,8 +60,8 @@ if st.session_state.show_email_setup:
            - Once verified, you can send emails!
         
         #### Current Sender Email:
-        - **From:** Sydney Motorbikes <info@sydneymotorbike.au>
-        - **CC:** info@sydneymotorbike.au (optional, can be disabled per email)
+        - **From:** Sydney Motorbikes <info@sydneymotorbikes.au>
+        - **CC:** info@sydneymotorbikes.au (optional, can be disabled per email)
         
         #### Troubleshooting:
         - If emails fail to send, check if your domain is verified in Resend
@@ -186,7 +186,7 @@ try:
                                                          type=['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'txt'],
                                                          key=f"attachment_{customer.id}")
                             
-                            cc_business = st.checkbox("CC info@sydneymotorbike.au", value=True, key=f"cc_{customer.id}")
+                            cc_business = st.checkbox("CC info@sydneymotorbikes.au", value=True, key=f"cc_{customer.id}")
                             
                             col1, col2 = st.columns([1, 1])
                             with col1:
@@ -223,7 +223,7 @@ try:
                                     else:
                                         st.error(f"❌ Failed to send email: {result['error']}")
                                         if "domain" in result['error'].lower() or "verify" in result['error'].lower():
-                                            st.warning("⚠️ You need to verify your domain (sydneymotorbike.au) in Resend. Check the instructions below.")
+                                            st.warning("⚠️ You need to verify your domain (sydneymotorbikes.au) in Resend. Check the instructions below.")
                             
                             if cancel_btn:
                                 st.session_state[f'show_email_form_{customer.id}'] = False
