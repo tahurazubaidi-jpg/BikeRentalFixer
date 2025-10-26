@@ -2,12 +2,49 @@ import streamlit as st
 import pandas as pd
 from datetime import date, datetime, timedelta
 from database import get_db, close_db, Rental, Customer, Bike
+from esignature_handler import generate_signing_url, generate_rental_agreement_pdf
+from email_notifications import send_esignature_request
+import os
 
 st.set_page_config(page_title="Rentals", page_icon="📋", layout="wide")
 
-st.title("📋 Rental Management")
+# Professional Header with Logo
+col_logo, col_title = st.columns([1, 4])
+with col_logo:
+    try:
+        st.image("attached_assets/logo_1761496328829.jpeg", width=100)
+    except:
+        st.write("📋")
+with col_title:
+    st.title("Rental Management")
+    st.caption("Manage bike rentals and send electronic agreements")
+
+st.divider()
+
+# Initialize session state for success messages
+if 'rental_saved' not in st.session_state:
+    st.session_state.rental_saved = False
+if 'rental_info' not in st.session_state:
+    st.session_state.rental_info = ""
+if 'agreement_sent' not in st.session_state:
+    st.session_state.agreement_sent = False
+if 'agreement_customer' not in st.session_state:
+    st.session_state.agreement_customer = ""
 
 db = get_db()
+
+# Show success popups
+if st.session_state.rental_saved:
+    st.success(f"✅ Rental created successfully! {st.session_state.rental_info}")
+    st.balloons()
+    st.session_state.rental_saved = False
+    st.session_state.rental_info = ""
+
+if st.session_state.agreement_sent:
+    st.success(f"✅ Agreement sent to {st.session_state.agreement_customer}! Customer will receive an email with a signing link.")
+    st.balloons()
+    st.session_state.agreement_sent = False
+    st.session_state.agreement_customer = ""
 
 try:
     tab1, tab2 = st.tabs(["View Rentals", "Create New Rental"])
@@ -95,11 +132,57 @@ try:
                         st.write("**Notes:**")
                         st.write(rental.notes)
                     
+                    # Agreement Status
                     st.divider()
-                    
                     col1, col2, col3 = st.columns(3)
                     with col1:
-                        if rental.status == "active" and st.button(f"✅ Complete Rental", key=f"complete_{rental.id}"):
+                        agreement_status = "✅ Signed" if rental.agreement_signed else ("📧 Sent" if rental.agreement_sent else "❌ Not Sent")
+                        st.metric("Agreement Status", agreement_status)
+                    with col2:
+                        if rental.agreement_signed and rental.agreement_signed_date:
+                            st.metric("Signed Date", rental.agreement_signed_date.strftime("%d %b %Y"))
+                    with col3:
+                        if rental.signed_agreement_file and os.path.exists(rental.signed_agreement_file):
+                            st.write("📄 Signed document available")
+                    
+                    st.divider()
+                    
+                    col1, col2, col3, col4 = st.columns(4)
+                    
+                    with col1:
+                        if not rental.agreement_signed and st.button(f"📧 Send Agreement", key=f"send_{rental.id}"):
+                            # Generate signing URL
+                            signing_url, token = generate_signing_url(rental.id)
+                            
+                            # Prepare rental details
+                            rental_details = {
+                                'bike_name': bike_name,
+                                'start_date': rental.start_date.strftime("%d %B %Y"),
+                                'end_date': rental.end_date.strftime("%d %B %Y"),
+                                'daily_rate': rental.daily_rate,
+                                'total_amount': rental.total_amount
+                            }
+                            
+                            # Send e-signature request email
+                            result = send_esignature_request(
+                                customer.email if customer and customer.email else "",
+                                customer_name,
+                                rental.id,
+                                rental_details,
+                                signing_url
+                            )
+                            
+                            if result.get('success'):
+                                rental.agreement_sent = True
+                                db.commit()
+                                st.session_state.agreement_sent = True
+                                st.session_state.agreement_customer = customer_name
+                                st.rerun()
+                            else:
+                                st.error(f"Failed to send agreement: {result.get('error')}")
+                    
+                    with col2:
+                        if rental.status == "active" and st.button(f"✅ Complete", key=f"complete_{rental.id}"):
                             rental.status = "completed"
                             rental.actual_return_date = date.today()
                             if bike:
@@ -108,8 +191,8 @@ try:
                             st.success("Rental completed!")
                             st.rerun()
                     
-                    with col2:
-                        if rental.status == "active" and st.button(f"❌ Cancel Rental", key=f"cancel_{rental.id}"):
+                    with col3:
+                        if rental.status == "active" and st.button(f"❌ Cancel", key=f"cancel_{rental.id}"):
                             rental.status = "cancelled"
                             if bike:
                                 bike.status = "available"
@@ -117,7 +200,7 @@ try:
                             st.success("Rental cancelled!")
                             st.rerun()
                     
-                    with col3:
+                    with col4:
                         if st.button(f"🗑️ Delete", key=f"del_{rental.id}"):
                             db.delete(rental)
                             db.commit()
@@ -214,7 +297,11 @@ try:
                         bike.status = "rented"
                     
                     db.commit()
-                    st.success("Rental created successfully!")
+                    db.refresh(new_rental)
+                    
+                    # Set session state for success message
+                    st.session_state.rental_saved = True
+                    st.session_state.rental_info = f"Rental #{new_rental.id} for {selected_customer.split('(')[0].strip()}"
                     st.rerun()
 
 finally:

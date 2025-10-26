@@ -8,9 +8,33 @@ import os
 
 st.set_page_config(page_title="Customers", page_icon="👥", layout="wide")
 
-st.title("👥 Customer Management")
+# Professional Header with Logo
+col_logo, col_title = st.columns([1, 4])
+with col_logo:
+    try:
+        st.image("attached_assets/logo_1761496328829.jpeg", width=100)
+    except:
+        st.write("👥")
+with col_title:
+    st.title("Customer Management")
+    st.caption("Manage customer information and documents")
+
+st.divider()
+
+# Initialize session state for success messages
+if 'customer_saved' not in st.session_state:
+    st.session_state.customer_saved = False
+if 'customer_name' not in st.session_state:
+    st.session_state.customer_name = ""
 
 db = get_db()
+
+# Show success popup if customer was just saved
+if st.session_state.customer_saved:
+    st.success(f"✅ Customer '{st.session_state.customer_name}' has been saved successfully!")
+    st.balloons()
+    st.session_state.customer_saved = False
+    st.session_state.customer_name = ""
 
 try:
     tab1, tab2 = st.tabs(["View Customers", "Add New Customer"])
@@ -205,7 +229,10 @@ try:
                         new_customer.bank_details_file = file_path
                     
                     db.commit()
-                    st.success(f"Customer {first_name} {last_name} added successfully!")
+                    
+                    # Set session state for success message
+                    st.session_state.customer_saved = True
+                    st.session_state.customer_name = f"{first_name} {last_name}"
                     st.rerun()
 
 finally:
