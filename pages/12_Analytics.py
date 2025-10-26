@@ -136,9 +136,17 @@ try:
                 else:
                     st.info("No rental history available")
         
-        avg_rental_days = db.query(
-            func.avg(func.extract('day', Rental.end_date - Rental.start_date)).label('avg_days')
-        ).filter(Rental.start_date >= start_date).scalar()
+        # Calculate average rental duration in Python instead of SQL due to PostgreSQL compatibility
+        rentals_for_avg = db.query(Rental).filter(
+            Rental.start_date >= start_date,
+            Rental.end_date != None
+        ).all()
+        
+        if rentals_for_avg:
+            total_days = sum([(r.end_date - r.start_date).days + 1 for r in rentals_for_avg])
+            avg_rental_days = total_days / len(rentals_for_avg)
+        else:
+            avg_rental_days = None
         
         total_rentals = db.query(Rental).filter(Rental.start_date >= start_date).count()
         active_rentals = db.query(Rental).filter(Rental.status == "active").count()
