@@ -164,61 +164,64 @@ try:
     # Display Agreement Terms
     st.header("📄 Rental Agreement Terms & Conditions")
     
+    # Get custom agreement text if exists, otherwise use default
+    agreement_text = rental.agreement_text if rental.agreement_text else """
+### SYDNEY MOTORBIKES — ABN: 79 580 956 804
+**Scooter & E-Bike Hire Agreement**
+
+**Business Address:** 2/65 Denman Avenue, Wiley Park NSW 2195  
+**Email:** info@sydneymotorbikes.au
+
+---
+
+#### 1. Purpose
+This agreement sets out the conditions under which Sydney Motorbikes ("the Owner") rents scooters and e-bikes to the hirer ("the Customer"). The Customer accepts these terms upon signing or electronically confirming the hire form.
+
+#### 2. Hire Period
+The hire period begins when the vehicle is collected and ends when it is returned and accepted by Sydney Motorbikes staff. Extensions must be approved before the original return time. Daily or weekly rates apply as quoted; partial-day use may still be charged as a full day.
+
+#### 3. Payments & Bond
+A refundable bond may be required before hire. Hire fees, bond and any additional charges must be paid in advance. Bonds are returned once the vehicle is inspected and found undamaged. Outstanding balances, fines or damages may be deducted from the bond.
+
+#### 4. Condition of Vehicle
+Vehicles are provided in clean and roadworthy condition. The Customer must inspect the vehicle and note any pre-existing damage before leaving. The Customer must return the vehicle in the same condition, allowing for fair wear and tear.
+
+#### 5. Use of Vehicle
+The vehicle must not be used for racing, off-road, unlawful activity, by unlisted drivers, under influence of alcohol/drugs, or to carry passengers or loads beyond legal limits. Helmets are mandatory.
+
+#### 6. Loss, Damage & Liability
+The Customer is liable for all loss or damage to the vehicle, accessories, tyres, and equipment during the hire period. In the event of accident, theft, or mechanical issue, contact Sydney Motorbikes immediately and provide a police report number if required. The Owner is not liable for personal injury or property loss.
+
+#### 7. Maintenance & Breakdowns
+Basic maintenance (oil, tyres, chain tension) is managed by Sydney Motorbikes. If a breakdown occurs through no fault of the Customer, repair or replacement will be arranged. Misuse-related faults or flat tyres may incur a call-out charge.
+
+#### 8. Fines & Penalties
+The Customer is responsible for all traffic, toll, parking or infringement notices incurred during the hire. Administrative fees may apply if the Owner receives penalty notices.
+
+#### 9. Cancellations & Refunds
+Cancellations made before collection may incur a handling fee. No refund applies for early returns. Bond refunds are processed within 3–5 business days after return inspection.
+
+#### 10. Insurance
+Sydney Motorbikes maintains Compulsory Third Party (CTP) insurance for all registered vehicles as required under NSW law. CTP insurance covers personal injury to other people involved in an accident caused by the vehicle. CTP does not cover the rider's own injuries, any property damage, or provide cover if the rider is at fault.
+
+Sydney Motorbikes also provides Third Party Property Damage insurance, which covers damage to other people's property only. This insurance does not cover damage to the hired vehicle itself or the Customer's personal belongings.
+
+**If the rider is at fault, an insurance excess fee of AUD $2,750 will apply.** If the hired vehicle is lost, stolen, or not returned, the Customer must pay AUD $2,750 towards the cost of replacement.
+
+Sydney Motorbikes does not list individual riders on its insurance policy. The Customer acknowledges full financial responsibility for any loss, theft, or damage not covered by insurance.
+
+#### 11. Data & Privacy
+Customer information is collected solely for hire management and will not be shared except as required by law or insurance claims.
+
+#### 12. Governing Law
+This agreement is governed by the laws of New South Wales, Australia. Disputes will be handled in NSW courts or tribunals.
+
+#### 13. Acknowledgement
+By hiring from Sydney Motorbikes, the Customer confirms they hold a valid licence, understand safety requirements, and agree to pay all applicable fees, charges, and penalties.
+"""
+    
     with st.expander("🔍 Click to Read Full Agreement Terms", expanded=True):
-        st.markdown("""
-        ### SYDNEY MOTORBIKES — ABN: 79 580 956 804
-        **Scooter & E-Bike Hire Agreement**
-        
-        **Business Address:** 2/65 Denman Avenue, Wiley Park NSW 2195  
-        **Email:** info@sydneymotorbikes.au
-        
-        ---
-        
-        #### 1. Purpose
-        This agreement sets out the conditions under which Sydney Motorbikes ("the Owner") rents scooters and e-bikes to the hirer ("the Customer"). The Customer accepts these terms upon signing or electronically confirming the hire form.
-        
-        #### 2. Hire Period
-        The hire period begins when the vehicle is collected and ends when it is returned and accepted by Sydney Motorbikes staff. Extensions must be approved before the original return time. Daily or weekly rates apply as quoted; partial-day use may still be charged as a full day.
-        
-        #### 3. Payments & Bond
-        A refundable bond may be required before hire. Hire fees, bond and any additional charges must be paid in advance. Bonds are returned once the vehicle is inspected and found undamaged. Outstanding balances, fines or damages may be deducted from the bond.
-        
-        #### 4. Condition of Vehicle
-        Vehicles are provided in clean and roadworthy condition. The Customer must inspect the vehicle and note any pre-existing damage before leaving. The Customer must return the vehicle in the same condition, allowing for fair wear and tear.
-        
-        #### 5. Use of Vehicle
-        The vehicle must not be used for racing, off-road, unlawful activity, by unlisted drivers, under influence of alcohol/drugs, or to carry passengers or loads beyond legal limits. Helmets are mandatory.
-        
-        #### 6. Loss, Damage & Liability
-        The Customer is liable for all loss or damage to the vehicle, accessories, tyres, and equipment during the hire period. In the event of accident, theft, or mechanical issue, contact Sydney Motorbikes immediately and provide a police report number if required. The Owner is not liable for personal injury or property loss.
-        
-        #### 7. Maintenance & Breakdowns
-        Basic maintenance (oil, tyres, chain tension) is managed by Sydney Motorbikes. If a breakdown occurs through no fault of the Customer, repair or replacement will be arranged. Misuse-related faults or flat tyres may incur a call-out charge.
-        
-        #### 8. Fines & Penalties
-        The Customer is responsible for all traffic, toll, parking or infringement notices incurred during the hire. Administrative fees may apply if the Owner receives penalty notices.
-        
-        #### 9. Cancellations & Refunds
-        Cancellations made before collection may incur a handling fee. No refund applies for early returns. Bond refunds are processed within 3–5 business days after return inspection.
-        
-        #### 10. Insurance
-        Sydney Motorbikes maintains Compulsory Third Party (CTP) insurance for all registered vehicles as required under NSW law. CTP insurance covers personal injury to other people involved in an accident caused by the vehicle. CTP does not cover the rider's own injuries, any property damage, or provide cover if the rider is at fault.
-        
-        Sydney Motorbikes also provides Third Party Property Damage insurance, which covers damage to other people's property only. This insurance does not cover damage to the hired vehicle itself or the Customer's personal belongings.
-        
-        **If the rider is at fault, an insurance excess fee of AUD $2,750 will apply.** If the hired vehicle is lost, stolen, or not returned, the Customer must pay AUD $2,750 towards the cost of replacement.
-        
-        Sydney Motorbikes does not list individual riders on its insurance policy. The Customer acknowledges full financial responsibility for any loss, theft, or damage not covered by insurance.
-        
-        #### 11. Data & Privacy
-        Customer information is collected solely for hire management and will not be shared except as required by law or insurance claims.
-        
-        #### 12. Governing Law
-        This agreement is governed by the laws of New South Wales, Australia. Disputes will be handled in NSW courts or tribunals.
-        
-        #### 13. Acknowledgement
-        By hiring from Sydney Motorbikes, the Customer confirms they hold a valid licence, understand safety requirements, and agree to pay all applicable fees, charges, and penalties.
-        """)
+        st.markdown(agreement_text)
     
     st.divider()
     

@@ -110,6 +110,7 @@ class Rental(Base):
     agreement_signed = Column(Boolean, default=False)
     signed_agreement_file = Column(String(500), nullable=True)
     agreement_signed_date = Column(DateTime, nullable=True)
+    agreement_text = Column(Text, nullable=True)  # Custom agreement text for this rental
     
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

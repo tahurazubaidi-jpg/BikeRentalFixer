@@ -147,7 +147,7 @@ try:
                     
                     st.divider()
                     
-                    col1, col2, col3, col4, col5 = st.columns(5)
+                    col1, col2, col3, col4, col5, col6 = st.columns(6)
                     
                     with col1:
                         if st.button(f"✏️ Edit", key=f"edit_{rental.id}", use_container_width=True):
@@ -155,6 +155,12 @@ try:
                             st.rerun()
                     
                     with col2:
+                        if not rental.agreement_signed:
+                            if st.button(f"✏️ Edit Agreement", key=f"edit_agreement_{rental.id}", use_container_width=True):
+                                st.session_state[f'show_edit_agreement_{rental.id}'] = True
+                                st.rerun()
+                    
+                    with col3:
                         if not rental.agreement_signed:
                             # Store rental_id to avoid reference issues
                             current_rental_id = rental.id
@@ -200,7 +206,7 @@ try:
                                 except Exception as e:
                                     st.error(f"Error sending agreement: {str(e)}")
                     
-                    with col3:
+                    with col4:
                         if rental.status == "active" and st.button(f"✅ Complete", key=f"complete_{rental.id}"):
                             rental.status = "completed"
                             rental.actual_return_date = date.today()
@@ -210,7 +216,7 @@ try:
                             st.success("Rental completed!")
                             st.rerun()
                     
-                    with col4:
+                    with col5:
                         if rental.status == "active" and st.button(f"❌ Cancel", key=f"cancel_{rental.id}"):
                             rental.status = "cancelled"
                             if bike:
@@ -219,7 +225,7 @@ try:
                             st.success("Rental cancelled!")
                             st.rerun()
                     
-                    with col5:
+                    with col6:
                         if st.button(f"🗑️ Delete", key=f"del_{rental.id}"):
                             db.delete(rental)
                             db.commit()
@@ -311,6 +317,99 @@ try:
                             
                             if cancel_btn:
                                 st.session_state[f'show_edit_form_{rental.id}'] = False
+                                st.rerun()
+                    
+                    # Show edit agreement form if button was clicked
+                    if st.session_state.get(f'show_edit_agreement_{rental.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Agreement: {customer_name} - {bike_name}")
+                        
+                        # Default agreement text (exact copy from pages/14_Sign_Agreement.py lines 169-221)
+                        default_agreement_text = """### SYDNEY MOTORBIKES — ABN: 79 580 956 804
+**Scooter & E-Bike Hire Agreement**
+
+**Business Address:** 2/65 Denman Avenue, Wiley Park NSW 2195  
+**Email:** info@sydneymotorbikes.au
+
+---
+
+#### 1. Purpose
+This agreement sets out the conditions under which Sydney Motorbikes ("the Owner") rents scooters and e-bikes to the hirer ("the Customer"). The Customer accepts these terms upon signing or electronically confirming the hire form.
+
+#### 2. Hire Period
+The hire period begins when the vehicle is collected and ends when it is returned and accepted by Sydney Motorbikes staff. Extensions must be approved before the original return time. Daily or weekly rates apply as quoted; partial-day use may still be charged as a full day.
+
+#### 3. Payments & Bond
+A refundable bond may be required before hire. Hire fees, bond and any additional charges must be paid in advance. Bonds are returned once the vehicle is inspected and found undamaged. Outstanding balances, fines or damages may be deducted from the bond.
+
+#### 4. Condition of Vehicle
+Vehicles are provided in clean and roadworthy condition. The Customer must inspect the vehicle and note any pre-existing damage before leaving. The Customer must return the vehicle in the same condition, allowing for fair wear and tear.
+
+#### 5. Use of Vehicle
+The vehicle must not be used for racing, off-road, unlawful activity, by unlisted drivers, under influence of alcohol/drugs, or to carry passengers or loads beyond legal limits. Helmets are mandatory.
+
+#### 6. Loss, Damage & Liability
+The Customer is liable for all loss or damage to the vehicle, accessories, tyres, and equipment during the hire period. In the event of accident, theft, or mechanical issue, contact Sydney Motorbikes immediately and provide a police report number if required. The Owner is not liable for personal injury or property loss.
+
+#### 7. Maintenance & Breakdowns
+Basic maintenance (oil, tyres, chain tension) is managed by Sydney Motorbikes. If a breakdown occurs through no fault of the Customer, repair or replacement will be arranged. Misuse-related faults or flat tyres may incur a call-out charge.
+
+#### 8. Fines & Penalties
+The Customer is responsible for all traffic, toll, parking or infringement notices incurred during the hire. Administrative fees may apply if the Owner receives penalty notices.
+
+#### 9. Cancellations & Refunds
+Cancellations made before collection may incur a handling fee. No refund applies for early returns. Bond refunds are processed within 3–5 business days after return inspection.
+
+#### 10. Insurance
+Sydney Motorbikes maintains Compulsory Third Party (CTP) insurance for all registered vehicles as required under NSW law. CTP insurance covers personal injury to other people involved in an accident caused by the vehicle. CTP does not cover the rider's own injuries, any property damage, or provide cover if the rider is at fault.
+
+Sydney Motorbikes also provides Third Party Property Damage insurance, which covers damage to other people's property only. This insurance does not cover damage to the hired vehicle itself or the Customer's personal belongings.
+
+**If the rider is at fault, an insurance excess fee of AUD $2,750 will apply.** If the hired vehicle is lost, stolen, or not returned, the Customer must pay AUD $2,750 towards the cost of replacement.
+
+Sydney Motorbikes does not list individual riders on its insurance policy. The Customer acknowledges full financial responsibility for any loss, theft, or damage not covered by insurance.
+
+#### 11. Data & Privacy
+Customer information is collected solely for hire management and will not be shared except as required by law or insurance claims.
+
+#### 12. Governing Law
+This agreement is governed by the laws of New South Wales, Australia. Disputes will be handled in NSW courts or tribunals.
+
+#### 13. Acknowledgement
+By hiring from Sydney Motorbikes, the Customer confirms they hold a valid licence, understand safety requirements, and agree to pay all applicable fees, charges, and penalties.
+"""
+                        
+                        # Use custom agreement text if exists, otherwise use default
+                        current_agreement_text = rental.agreement_text if rental.agreement_text else default_agreement_text
+                        
+                        st.info("📝 Edit the agreement text below. You can customize it for this specific rental or use the default terms.")
+                        
+                        with st.form(key=f"edit_agreement_form_{rental.id}"):
+                            edited_agreement = st.text_area(
+                                "Agreement Text",
+                                value=current_agreement_text,
+                                height=600,
+                                key=f"agreement_text_{rental.id}"
+                            )
+                            
+                            st.divider()
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                save_agreement_btn = st.form_submit_button("💾 Save Agreement", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_agreement_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if save_agreement_btn:
+                                # Save the agreement text to the database
+                                rental.agreement_text = edited_agreement
+                                db.commit()
+                                st.success(f"✅ Agreement saved successfully for {customer_name}!")
+                                st.balloons()
+                                st.session_state[f'show_edit_agreement_{rental.id}'] = False
+                                st.rerun()
+                            
+                            if cancel_agreement_btn:
+                                st.session_state[f'show_edit_agreement_{rental.id}'] = False
                                 st.rerun()
         else:
             st.info("No rentals found. Create a new rental using the 'Create New Rental' tab.")
