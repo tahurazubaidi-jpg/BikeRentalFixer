@@ -97,7 +97,8 @@ try:
                 }
                 status_icon = status_colors.get(rental.status, "⚪")
                 
-                with st.expander(f"{status_icon} {customer_name} - {bike_name} | {rental.start_date} to {rental.end_date}"):
+                end_date_display = "Ongoing" if rental.end_date is None else str(rental.end_date)
+                with st.expander(f"{status_icon} {customer_name} - {bike_name} | {rental.start_date} to {end_date_display}"):
                     col1, col2, col3 = st.columns(3)
                     
                     with col1:
@@ -109,11 +110,17 @@ try:
                     with col2:
                         st.write("**Rental Period**")
                         st.write(f"Start Date: {rental.start_date}")
-                        st.write(f"End Date: {rental.end_date}")
+                        if rental.end_date is None:
+                            st.write(f"End Date: Open-ended")
+                        else:
+                            st.write(f"End Date: {rental.end_date}")
                         if rental.actual_return_date:
                             st.write(f"Actual Return: {rental.actual_return_date}")
-                        days_rented = (rental.end_date - rental.start_date).days + 1
-                        st.write(f"Duration: {days_rented} day(s)")
+                        if rental.end_date is None:
+                            st.write(f"Duration: Open-ended")
+                        else:
+                            days_rented = (rental.end_date - rental.start_date).days + 1
+                            st.write(f"Duration: {days_rented} day(s)")
                     
                     with col3:
                         st.write("**Financial**")
@@ -177,7 +184,7 @@ try:
                                         rental_details = {
                                             'bike_name': bike_name,
                                             'start_date': fresh_rental.start_date.strftime("%d %B %Y"),
-                                            'end_date': fresh_rental.end_date.strftime("%d %B %Y"),
+                                            'end_date': fresh_rental.end_date.strftime("%d %B %Y") if fresh_rental.end_date else "Open-ended",
                                             'daily_rate': fresh_rental.daily_rate,
                                             'total_amount': fresh_rental.total_amount
                                         }
@@ -269,7 +276,20 @@ try:
                             with col1:
                                 edit_start_date = st.date_input("Start Date *", value=rental.start_date, key=f"edit_start_{rental.id}")
                             with col2:
-                                edit_end_date = st.date_input("End Date *", value=rental.end_date, key=f"edit_end_{rental.id}")
+                                # Set a default value if end_date is None
+                                default_end_date = rental.end_date if rental.end_date else date.today() + timedelta(days=7)
+                                edit_end_date = st.date_input("End Date", value=default_end_date, key=f"edit_end_{rental.id}")
+                            
+                            edit_open_ended = st.checkbox("⚠️ Open-ended rental (no end date)", value=(rental.end_date is None), key=f"edit_open_ended_{rental.id}")
+                            
+                            if edit_open_ended:
+                                st.info("ℹ️ This rental has no fixed end date. End date will be set when rental is completed.")
+                            else:
+                                if edit_end_date < edit_start_date:
+                                    st.error("End date must be after start date!")
+                                else:
+                                    edit_days = (edit_end_date - edit_start_date).days + 1
+                                    st.info(f"Rental duration: {edit_days} day(s)")
                             
                             st.divider()
                             st.write("**Pricing & Payment**")
@@ -301,7 +321,8 @@ try:
                                 rental.customer_id = customer_options[edit_customer]
                                 rental.bike_id = bike_options[edit_bike]
                                 rental.start_date = edit_start_date
-                                rental.end_date = edit_end_date
+                                # Set end_date to None if open-ended rental
+                                rental.end_date = None if edit_open_ended else edit_end_date
                                 rental.daily_rate = edit_daily_rate
                                 rental.total_amount = edit_total_amount
                                 rental.deposit_amount = edit_deposit_amount if edit_deposit_amount > 0 else None
@@ -442,13 +463,18 @@ By hiring from Sydney Motorbikes, the Customer confirms they hold a valid licenc
                 with col1:
                     start_date = st.date_input("Start Date *", value=date.today(), key="start_date")
                 with col2:
-                    end_date = st.date_input("End Date *", value=date.today() + timedelta(days=7), key="end_date")
+                    end_date = st.date_input("End Date", value=date.today() + timedelta(days=7), key="end_date")
                 
-                if end_date < start_date:
-                    st.error("End date must be after start date!")
+                open_ended = st.checkbox("⚠️ Open-ended rental (no end date)", value=False, key="open_ended_create")
                 
-                days = (end_date - start_date).days + 1
-                st.info(f"Rental duration: {days} day(s)")
+                if open_ended:
+                    st.info("ℹ️ This rental has no fixed end date. End date will be set when rental is completed.")
+                else:
+                    if end_date < start_date:
+                        st.error("End date must be after start date!")
+                    else:
+                        days = (end_date - start_date).days + 1
+                        st.info(f"Rental duration: {days} day(s)")
                 
                 st.divider()
                 st.write("**Pricing & Payment**")
@@ -458,8 +484,11 @@ By hiring from Sydney Motorbikes, the Customer confirms they hold a valid licenc
                     deposit_amount = st.number_input("Deposit Amount ($)", min_value=0.0, value=0.0, step=50.0, key="deposit_amount")
                 
                 with col2:
-                    calculated_total = daily_rate * days
-                    total_amount = st.number_input("Total Amount ($) *", min_value=0.0, value=calculated_total, step=10.0, key="total_amount")
+                    if not open_ended:
+                        calculated_total = daily_rate * days
+                        total_amount = st.number_input("Total Amount ($) *", min_value=0.0, value=calculated_total, step=10.0, key="total_amount")
+                    else:
+                        total_amount = st.number_input("Total Amount ($) *", min_value=0.0, value=0.0, step=10.0, key="total_amount", help="For open-ended rentals, enter initial amount or leave at 0")
                     
                 col1, col2 = st.columns(2)
                 with col1:
@@ -481,11 +510,14 @@ By hiring from Sydney Motorbikes, the Customer confirms they hold a valid licenc
                     customer_id = customer_options[selected_customer]
                     bike_id = bike_options[selected_bike]
                     
+                    # Set end_date to None if open-ended rental
+                    final_end_date = None if open_ended else end_date
+                    
                     new_rental = Rental(
                         customer_id=customer_id,
                         bike_id=bike_id,
                         start_date=start_date,
-                        end_date=end_date,
+                        end_date=final_end_date,
                         daily_rate=daily_rate,
                         total_amount=total_amount,
                         deposit_amount=deposit_amount if deposit_amount > 0 else None,

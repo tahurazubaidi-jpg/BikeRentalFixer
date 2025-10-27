@@ -153,6 +153,35 @@ try:
                             if customer.bank_details_file and os.path.exists(customer.bank_details_file):
                                 st.write("✅ Bank details uploaded")
                     
+                    # Show signed rental agreements
+                    from database import Rental
+                    customer_rentals = db.query(Rental).filter(
+                        Rental.customer_id == customer.id,
+                        Rental.agreement_signed == True
+                    ).order_by(Rental.agreement_signed_date.desc()).all()
+                    
+                    if customer_rentals:
+                        st.write("**📄 Signed Rental Agreements**")
+                        for rental in customer_rentals:
+                            col1, col2, col3 = st.columns([2, 2, 1])
+                            with col1:
+                                st.write(f"Rental #{rental.id}")
+                                st.caption(f"Signed: {rental.agreement_signed_date.strftime('%d %B %Y')}")
+                            with col2:
+                                st.write(f"Start: {rental.start_date.strftime('%d %b %Y')}")
+                                st.caption(f"Amount: ${rental.total_amount:.2f}")
+                            with col3:
+                                if rental.signed_agreement_file and os.path.exists(rental.signed_agreement_file):
+                                    with open(rental.signed_agreement_file, "rb") as pdf_file:
+                                        st.download_button(
+                                            "📥 PDF",
+                                            pdf_file,
+                                            file_name=f"agreement_rental_{rental.id}.pdf",
+                                            mime="application/pdf",
+                                            key=f"download_agreement_{customer.id}_{rental.id}",
+                                            use_container_width=True
+                                        )
+                    
                     st.divider()
                     
                     # Action buttons

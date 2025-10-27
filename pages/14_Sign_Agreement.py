@@ -4,6 +4,9 @@ from datetime import datetime
 import os
 from file_utils import save_uploaded_file
 from esignature_handler import generate_rental_agreement_pdf, validate_signing_token, mark_token_used
+from streamlit_drawable_canvas import st_canvas
+from PIL import Image
+import io
 
 st.set_page_config(page_title="Sign Agreement", page_icon="✍️", layout="wide", initial_sidebar_state="collapsed")
 
@@ -142,11 +145,17 @@ try:
         st.metric("Start Date", rental.start_date.strftime("%d %B %Y"))
     
     with col2:
-        st.metric("End Date", rental.end_date.strftime("%d %B %Y"))
+        if rental.end_date:
+            st.metric("End Date", rental.end_date.strftime("%d %B %Y"))
+        else:
+            st.metric("End Date", "Open-ended")
     
     with col3:
-        days = (rental.end_date - rental.start_date).days + 1
-        st.metric("Duration", f"{days} days")
+        if rental.end_date:
+            days = (rental.end_date - rental.start_date).days + 1
+            st.metric("Duration", f"{days} days")
+        else:
+            st.metric("Duration", "Ongoing")
     
     col1, col2, col3 = st.columns(3)
     
@@ -230,65 +239,119 @@ By hiring from Sydney Motorbikes, the Customer confirms they hold a valid licenc
     
     st.info("📝 By signing below, you confirm that you have read and agree to all the terms and conditions outlined in this rental agreement.")
     
-    col1, col2 = st.columns(2)
+    # Customer Name
+    signature_name = st.text_input(
+        "Full Name",
+        value=f"{customer.first_name} {customer.last_name}",
+        help="Confirm your full name"
+    )
     
-    with col1:
-        signature_name = st.text_input(
-            "Type Your Full Name",
-            value=f"{customer.first_name} {customer.last_name}",
-            help="This will serve as your electronic signature"
-        )
+    # Signature Drawing Pad
+    st.write("**Draw Your Signature Below:**")
+    st.caption("Use your mouse or touchscreen to sign in the box below")
     
-    with col2:
-        agree_checkbox = st.checkbox(
-            "I have read and agree to the terms and conditions",
-            help="You must check this box to sign the agreement"
-        )
+    canvas_result = st_canvas(
+        fill_color="rgba(255, 255, 255, 0)",
+        stroke_width=3,
+        stroke_color="#000000",
+        background_color="#FFFFFF",
+        height=150,
+        width=600,
+        drawing_mode="freedraw",
+        key=f"signature_canvas_{rental.id}",
+    )
+    
+    # Agreement checkbox
+    agree_checkbox = st.checkbox(
+        "✅ I have read and agree to the terms and conditions",
+        help="You must check this box to sign the agreement"
+    )
     
     st.divider()
+    
+    # Check if signature was drawn
+    has_signature = canvas_result.image_data is not None and canvas_result.image_data.max() > 0
     
     # Submit Button
     col1, col2, col3 = st.columns([1, 1, 1])
     
     with col2:
-        if st.button("🖊️ SIGN AGREEMENT", type="primary", use_container_width=True, disabled=not agree_checkbox or not signature_name):
+        if st.button("🖊️ SIGN AGREEMENT", type="primary", use_container_width=True, disabled=not agree_checkbox or not signature_name or not has_signature):
             if signature_name.strip().lower() != f"{customer.first_name} {customer.last_name}".strip().lower():
                 st.error("❌ The signature name must match the customer name on file.")
             else:
                 try:
-                    # Generate signed PDF
-                    rental_data = {
-                        'start_date': rental.start_date.strftime("%d %B %Y"),
-                        'end_date': rental.end_date.strftime("%d %B %Y"),
-                        'daily_rate': rental.daily_rate,
-                        'total_amount': rental.total_amount,
-                        'deposit_amount': rental.deposit_amount or 0
-                    }
-                    
-                    customer_data = {
-                        'first_name': customer.first_name,
-                        'last_name': customer.last_name
-                    }
-                    
-                    bike_data = {
-                        'make': bike.make,
-                        'model': bike.model,
-                        'rego': bike.rego
-                    }
-                    
-                    # Create uploads directory if it doesn't exist
+                    # Create directories
                     os.makedirs("uploads/signed_agreements", exist_ok=True)
+                    os.makedirs("uploads/signatures", exist_ok=True)
                     
-                    # Generate PDF
+                    # Save signature image
+                    signature_filename = f"signature_rental_{rental.id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+                    signature_path = os.path.join("uploads/signatures", signature_filename)
+                    
+                    # Convert canvas to image
+                    signature_img = Image.fromarray(canvas_result.image_data.astype('uint8'), 'RGBA')
+                    signature_img.save(signature_path)
+                    
+                    # Copy PDF template to signed agreements folder
+                    import shutil
+                    pdf_template = "attached_assets/Sydney_Motorbikes_Terms_Conditions_v6_1761559188686.pdf"
                     pdf_filename = f"signed_agreement_rental_{rental.id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
                     pdf_path = os.path.join("uploads/signed_agreements", pdf_filename)
                     
-                    generate_rental_agreement_pdf(rental_data, customer_data, bike_data, pdf_path)
-                    
-                    # Verify PDF was created
-                    if not os.path.exists(pdf_path):
-                        st.error("❌ Failed to generate agreement PDF. Please contact Sydney Motorbikes.")
-                        st.stop()
+                    if os.path.exists(pdf_template):
+                        # Use PyPDF2 to add signature to PDF
+                        from PyPDF2 import PdfReader, PdfWriter
+                        from reportlab.pdfgen import canvas as pdf_canvas
+                        from reportlab.lib.pagesizes import letter
+                        
+                        # Create an overlay with signature, name, and date
+                        packet = io.BytesIO()
+                        can = pdf_canvas.Canvas(packet, pagesize=letter)
+                        
+                        # Add customer name
+                        can.drawString(150, 110, f"{customer.first_name} {customer.last_name}")
+                        # Add date
+                        can.drawString(150, 85, datetime.now().strftime("%d/%m/%Y"))
+                        # Add signature image
+                        can.drawImage(signature_path, 150, 130, width=200, height=50, preserveAspectRatio=True, mask='auto')
+                        can.save()
+                        
+                        # Read template PDF
+                        template_pdf = PdfReader(pdf_template)
+                        output = PdfWriter()
+                        
+                        # Get overlay
+                        packet.seek(0)
+                        overlay_pdf = PdfReader(packet)
+                        
+                        # Merge last page with signature
+                        for i, page in enumerate(template_pdf.pages):
+                            if i == len(template_pdf.pages) - 1:  # Last page
+                                page.merge_page(overlay_pdf.pages[0])
+                            output.add_page(page)
+                        
+                        # Write output
+                        with open(pdf_path, "wb") as output_file:
+                            output.write(output_file)
+                    else:
+                        # Fallback: Use old method
+                        rental_data = {
+                            'start_date': rental.start_date.strftime("%d %B %Y"),
+                            'daily_rate': rental.daily_rate,
+                            'total_amount': rental.total_amount,
+                            'deposit_amount': rental.deposit_amount or 0
+                        }
+                        customer_data = {
+                            'first_name': customer.first_name,
+                            'last_name': customer.last_name
+                        }
+                        bike_data = {
+                            'make': bike.make,
+                            'model': bike.model,
+                            'rego': bike.rego
+                        }
+                        generate_rental_agreement_pdf(rental_data, customer_data, bike_data, pdf_path)
                     
                     # Update rental record
                     rental.agreement_signed = True
@@ -300,32 +363,33 @@ By hiring from Sydney Motorbikes, the Customer confirms they hold a valid licenc
                     
                     db.commit()
                     
-                    st.success("✅ Agreement signed successfully!")
+                    st.success("✅ **Agreement signed successfully!**")
                     st.balloons()
+                    
+                    st.info(f"""
+**Thank you, {customer.first_name}!**
+
+Your rental agreement has been signed and saved.
+
+You can now proceed to pick up your **{bike.make} {bike.model}** on **{rental.start_date.strftime("%d %B %Y")}**.
+
+**Important Reminders:**
+- Bring your driver's license
+- Arrive on time for your booking
+- Inspect the vehicle before departure
+- Contact us at **info@sydneymotorbikes.au** if you have any questions
+
+Have a great ride! 🏍️
+                    """)
+                    
+                    st.divider()
+                    st.caption("✅ You can close this window now.")
+                    
                 except Exception as e:
                     st.error(f"❌ Error signing agreement: {str(e)}")
-                    st.info("Please contact Sydney Motorbikes at info@sydneymotorbikes.au for assistance.")
-                    st.stop()
-                
-                st.info(f"""
-                **Thank you, {customer.first_name}!**
-                
-                Your rental agreement has been signed and saved. A copy has been sent to your email and to Sydney Motorbikes.
-                
-                You can now proceed to pick up your {bike.make} {bike.model} on {rental.start_date.strftime("%d %B %Y")}.
-                
-                **Important Reminders:**
-                - Bring your driver's license
-                - Arrive on time for your booking
-                - Inspect the vehicle before departure
-                - Contact us at info@sydneymotorbikes.au if you have any questions
-                
-                Have a great ride! 🏍️
-                """)
-                
-                st.divider()
-                
-                st.caption("You can close this window now.")
+                    import traceback
+                    st.code(traceback.format_exc())
+                    st.info("Please contact Sydney Motorbikes at **info@sydneymotorbikes.au** for assistance.")
     
     if not agree_checkbox:
         st.warning("⚠️ Please read the agreement terms and check the box to proceed with signing.")

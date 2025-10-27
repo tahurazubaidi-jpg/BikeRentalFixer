@@ -93,7 +93,7 @@ class Rental(Base):
     customer_id = Column(Integer)
     bike_id = Column(Integer)
     start_date = Column(Date)
-    end_date = Column(Date)
+    end_date = Column(Date, nullable=True)  # Made optional - hire end date not required
     actual_return_date = Column(Date, nullable=True)
     daily_rate = Column(Float)
     total_amount = Column(Float)
