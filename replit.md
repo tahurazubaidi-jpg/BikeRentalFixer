@@ -6,6 +6,9 @@ A comprehensive management system for a Sydney-based motorbike rental business. 
 
 **Recent Updates (October 27, 2025)**:
 - ✅ **Full edit functionality added to ALL 11 pages** - Customers, Bikes, Service History, Rentals, Swaps, Payments, Expenses, Parts, Rego Fees, Insurance, and Inquiries all have edit buttons with pre-populated forms
+- ✅ **Physical electronic signature on PDF** - Customers draw their signature using touch/mouse on a drawing canvas, signature is saved as image and overlaid onto the PDF template
+- ✅ **Signed PDFs visible in Customer details** - All signed rental agreements displayed in Customer page with download buttons for each PDF
+- ✅ **Open-ended rentals** - Hire end date is now optional, system supports ongoing rentals without a fixed return date
 - ✅ **Agreement customization** - Added ability to edit/customize rental agreement text before sending to customers (stored in rentals.agreement_text column)
 - ✅ **Customer sign agreement security** - Sign Agreement page (pages/14_Sign_Agreement.py) only accessible via email link with token, sidebar completely hidden, customers cannot access admin pages
 - Enhanced dashboard with customer rental statistics showing current/previous customers, weeks hired, and total amounts
