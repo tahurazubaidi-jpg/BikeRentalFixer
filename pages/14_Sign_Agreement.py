@@ -5,7 +5,23 @@ import os
 from file_utils import save_uploaded_file
 from esignature_handler import generate_rental_agreement_pdf, validate_signing_token, mark_token_used
 
-st.set_page_config(page_title="Sign Agreement", page_icon="✍️", layout="wide")
+st.set_page_config(page_title="Sign Agreement", page_icon="✍️", layout="wide", initial_sidebar_state="collapsed")
+
+# CRITICAL SECURITY: Hide sidebar completely so customers can't access admin pages
+st.markdown("""
+<style>
+    [data-testid="stSidebar"] {
+        display: none;
+    }
+    [data-testid="collapsedControl"] {
+        display: none;
+    }
+    .main .block-container {
+        max-width: 100%;
+        padding-top: 2rem;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 # Get rental_id and token from URL parameters
 query_params = st.query_params

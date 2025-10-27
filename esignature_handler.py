@@ -61,7 +61,8 @@ def generate_signing_url(rental_id, db_session):
     base_url = os.getenv("REPLIT_DOMAINS", "").split(",")[0] if os.getenv("REPLIT_DOMAINS") else "localhost:5000"
     if not base_url.startswith("http"):
         base_url = f"https://{base_url}" if "replit" in base_url else f"http://{base_url}"
-    return f"{base_url}/sign_agreement?rental_id={rental_id}&token={token}", token
+    # Streamlit multi-page apps use the page name from the filename
+    return f"{base_url}/Sign_Agreement?rental_id={rental_id}&token={token}", token
 
 def generate_rental_agreement_pdf(rental_data, customer_data, bike_data, output_path):
     """
