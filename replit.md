@@ -4,7 +4,10 @@
 
 A comprehensive management system for a Sydney-based motorbike rental business. The application tracks customers, motorcycle inventory, service history, active rentals, bike swaps, payments, expenses, parts inventory, registration fees, insurance, and customer inquiries. The system provides both a Python/Streamlit interface and a modern React-based web application for business operations management.
 
-**Recent Updates (October 26, 2025)**:
+**Recent Updates (October 27, 2025)**:
+- ✅ **Full edit functionality added to ALL 11 pages** - Customers, Bikes, Service History, Rentals, Swaps, Payments, Expenses, Parts, Rego Fees, Insurance, and Inquiries all have edit buttons with pre-populated forms
+- ✅ **Agreement customization** - Added ability to edit/customize rental agreement text before sending to customers (stored in rentals.agreement_text column)
+- ✅ **Customer sign agreement security** - Sign Agreement page (pages/14_Sign_Agreement.py) only accessible via email link with token, sidebar completely hidden, customers cannot access admin pages
 - Enhanced dashboard with customer rental statistics showing current/previous customers, weeks hired, and total amounts
 - Editable business settings (name, address, logo) in Settings page
 - Fixed email sending configuration to use info@sydneymotorbikes.au (correct domain)
