@@ -68,15 +68,98 @@ try:
                         st.write(swap.notes)
                     
                     st.divider()
-                    col1, col2 = st.columns([1, 4])
+                    col1, col2, col3 = st.columns([1, 1, 3])
                     with col1:
-                        if st.button(f"🗑️ Delete", key=f"del_{swap.id}"):
+                        if st.button(f"✏️ Edit", key=f"edit_{swap.id}", use_container_width=True):
+                            st.session_state[f'show_edit_form_{swap.id}'] = True
+                            st.rerun()
+                    with col2:
+                        if st.button(f"🗑️ Delete", key=f"del_{swap.id}", use_container_width=True):
                             db.delete(swap)
                             db.commit()
                             st.success("Swap record deleted!")
                             st.rerun()
-                    with col2:
+                    with col3:
                         st.caption(f"Swap ID: {swap.id} | Created: {swap.created_at.strftime('%Y-%m-%d')}")
+                    
+                    # Show edit form if button was clicked
+                    if st.session_state.get(f'show_edit_form_{swap.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Swap: {customer_name}")
+                        
+                        with st.form(key=f"edit_form_{swap.id}"):
+                            st.write("**Rental Selection**")
+                            
+                            # Prepare rental options (all rentals for edit)
+                            all_rentals = db.query(Rental).all()
+                            rental_options = {}
+                            for r in all_rentals:
+                                c = db.query(Customer).filter(Customer.id == r.customer_id).first()
+                                b = db.query(Bike).filter(Bike.id == r.bike_id).first()
+                                c_name = f"{c.first_name} {c.last_name}" if c else "Unknown"
+                                b_name = f"{b.make} {b.model} ({b.rego})" if b else "Unknown"
+                                rental_options[f"Rental #{r.id} - {c_name} - {b_name}"] = r.id
+                            
+                            rental_list = list(rental_options.keys())
+                            current_rental_key = [k for k, v in rental_options.items() if v == swap.rental_id][0] if swap.rental_id else rental_list[0]
+                            current_rental_index = rental_list.index(current_rental_key) if current_rental_key in rental_list else 0
+                            
+                            edit_rental = st.selectbox("Rental *", options=rental_list, index=current_rental_index, key=f"edit_rental_{swap.id}")
+                            
+                            st.divider()
+                            st.write("**Bike Selection**")
+                            
+                            # Prepare bike options
+                            all_bikes = db.query(Bike).filter(Bike.is_deleted == False).all()
+                            bike_options = {f"{b.make} {b.model} ({b.rego})": b.id for b in all_bikes}
+                            bike_list = list(bike_options.keys())
+                            
+                            # Find current bikes
+                            old_bike_key = f"{old_bike.make} {old_bike.model} ({old_bike.rego})" if old_bike else bike_list[0]
+                            new_bike_key = f"{new_bike.make} {new_bike.model} ({new_bike.rego})" if new_bike else bike_list[0]
+                            
+                            old_bike_index = bike_list.index(old_bike_key) if old_bike_key in bike_list else 0
+                            new_bike_index = bike_list.index(new_bike_key) if new_bike_key in bike_list else 0
+                            
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_old_bike = st.selectbox("Old Bike *", options=bike_list, index=old_bike_index, key=f"edit_old_bike_{swap.id}")
+                            with col2:
+                                edit_new_bike = st.selectbox("New Bike *", options=bike_list, index=new_bike_index, key=f"edit_new_bike_{swap.id}")
+                            
+                            st.divider()
+                            st.write("**Swap Details**")
+                            edit_swap_date = st.date_input("Swap Date *", value=swap.swap_date, key=f"edit_date_{swap.id}")
+                            edit_reason = st.text_area("Reason for Swap *", value=swap.reason or "", key=f"edit_reason_{swap.id}")
+                            edit_notes = st.text_area("Additional Notes", value=swap.notes or "", key=f"edit_notes_{swap.id}")
+                            
+                            col1, col2 = st.columns([1, 1])
+                            with col1:
+                                save_btn = st.form_submit_button("💾 Save Changes", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if save_btn:
+                                if not edit_reason:
+                                    st.error("❌ Reason for swap is required!")
+                                else:
+                                    # Update swap
+                                    swap.rental_id = rental_options[edit_rental]
+                                    swap.old_bike_id = bike_options[edit_old_bike]
+                                    swap.new_bike_id = bike_options[edit_new_bike]
+                                    swap.swap_date = edit_swap_date
+                                    swap.reason = edit_reason
+                                    swap.notes = edit_notes if edit_notes else None
+                                    
+                                    db.commit()
+                                    st.success(f"✅ Swap record updated successfully!")
+                                    st.balloons()
+                                    st.session_state[f'show_edit_form_{swap.id}'] = False
+                                    st.rerun()
+                            
+                            if cancel_btn:
+                                st.session_state[f'show_edit_form_{swap.id}'] = False
+                                st.rerun()
         else:
             st.info("No swap records found.")
     

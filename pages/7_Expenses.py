@@ -78,15 +78,93 @@ try:
                         st.write(expense.notes)
                     
                     st.divider()
-                    col1, col2 = st.columns([1, 4])
+                    col1, col2, col3 = st.columns([1, 1, 3])
                     with col1:
-                        if st.button(f"🗑️ Delete", key=f"del_{expense.id}"):
+                        if st.button(f"✏️ Edit", key=f"edit_{expense.id}", use_container_width=True):
+                            st.session_state[f'show_edit_expense_{expense.id}'] = True
+                            st.rerun()
+                    with col2:
+                        if st.button(f"🗑️ Delete", key=f"del_{expense.id}", use_container_width=True):
                             db.delete(expense)
                             db.commit()
                             st.success("Expense deleted!")
                             st.rerun()
-                    with col2:
+                    with col3:
                         st.caption(f"Expense ID: {expense.id} | Created: {expense.created_at.strftime('%Y-%m-%d')}")
+                    
+                    # Show edit form if button was clicked
+                    if st.session_state.get(f'show_edit_expense_{expense.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Expense: ${expense.amount:.2f} - {expense.category}")
+                        
+                        # Get bikes for dropdown
+                        edit_bikes = db.query(Bike).filter(Bike.is_deleted == False).all()
+                        edit_bike_options = {"None (General Business)": None}
+                        if edit_bikes:
+                            edit_bike_options.update({f"{b.make} {b.model} ({b.rego})": b.id for b in edit_bikes})
+                        
+                        # Find current bike selection
+                        current_bike_key = "None (General Business)"
+                        if expense.bike_id:
+                            for key, val in edit_bike_options.items():
+                                if val == expense.bike_id:
+                                    current_bike_key = key
+                                    break
+                        
+                        with st.form(key=f"edit_expense_form_{expense.id}"):
+                            st.write("**Expense Details**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_expense_date = st.date_input("Expense Date *", value=expense.expense_date, key=f"edit_date_{expense.id}")
+                                edit_amount = st.number_input("Amount ($) *", min_value=0.0, value=float(expense.amount), step=10.0, key=f"edit_amount_{expense.id}")
+                            with col2:
+                                categories = ["fuel", "maintenance", "insurance", "rent", "utilities", "other"]
+                                cat_index = categories.index(expense.category) if expense.category in categories else 0
+                                edit_category = st.selectbox("Category *", categories, index=cat_index, key=f"edit_category_{expense.id}")
+                                edit_selected_bike = st.selectbox("Related Bike", options=list(edit_bike_options.keys()), index=list(edit_bike_options.keys()).index(current_bike_key), key=f"edit_bike_{expense.id}")
+                            
+                            st.divider()
+                            st.write("**Vendor Information**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_vendor = st.text_input("Vendor Name", value=expense.vendor or "", key=f"edit_vendor_{expense.id}")
+                            with col2:
+                                edit_reference = st.text_input("Reference/Invoice Number", value=expense.reference or "", key=f"edit_reference_{expense.id}")
+                            
+                            edit_description = st.text_area("Description *", value=expense.description or "", key=f"edit_description_{expense.id}")
+                            edit_notes = st.text_area("Additional Notes", value=expense.notes or "", key=f"edit_notes_{expense.id}")
+                            
+                            col1, col2 = st.columns([1, 1])
+                            with col1:
+                                save_btn = st.form_submit_button("💾 Save Changes", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if save_btn:
+                                if edit_amount <= 0:
+                                    st.error("❌ Amount must be greater than $0!")
+                                elif not edit_description:
+                                    st.error("❌ Description is required!")
+                                else:
+                                    # Update expense
+                                    expense.expense_date = edit_expense_date
+                                    expense.amount = edit_amount
+                                    expense.category = edit_category
+                                    expense.description = edit_description
+                                    expense.vendor = edit_vendor if edit_vendor else None
+                                    expense.reference = edit_reference if edit_reference else None
+                                    expense.bike_id = edit_bike_options[edit_selected_bike]
+                                    expense.notes = edit_notes if edit_notes else None
+                                    
+                                    db.commit()
+                                    st.success(f"✅ Expense of ${edit_amount:.2f} updated successfully!")
+                                    st.balloons()
+                                    st.session_state[f'show_edit_expense_{expense.id}'] = False
+                                    st.rerun()
+                            
+                            if cancel_btn:
+                                st.session_state[f'show_edit_expense_{expense.id}'] = False
+                                st.rerun()
         else:
             st.info("No expense records found.")
     

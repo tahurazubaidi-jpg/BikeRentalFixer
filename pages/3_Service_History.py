@@ -80,15 +80,81 @@ try:
                         st.write(service.notes)
                     
                     st.divider()
-                    col1, col2 = st.columns([1, 4])
+                    col1, col2, col3 = st.columns([1, 1, 3])
                     with col1:
-                        if st.button(f"🗑️ Delete", key=f"del_{service.id}"):
+                        if st.button(f"✏️ Edit", key=f"edit_{service.id}", use_container_width=True):
+                            st.session_state[f'show_edit_form_{service.id}'] = True
+                            st.rerun()
+                    with col2:
+                        if st.button(f"🗑️ Delete", key=f"del_{service.id}", use_container_width=True):
                             db.delete(service)
                             db.commit()
                             st.success("Service record deleted successfully!")
                             st.rerun()
-                    with col2:
+                    with col3:
                         st.caption(f"Service ID: {service.id} | Created: {service.created_at.strftime('%Y-%m-%d')}")
+                    
+                    # Show edit form if button was clicked
+                    if st.session_state.get(f'show_edit_form_{service.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Service Record: {bike_info}")
+                        
+                        with st.form(key=f"edit_form_{service.id}"):
+                            st.write("**Bike Selection**")
+                            
+                            # Prepare bike options
+                            all_bikes = db.query(Bike).filter(Bike.is_deleted == False).all()
+                            bike_options = {f"{b.make} {b.model} ({b.rego})": b.id for b in all_bikes}
+                            bike_list = list(bike_options.keys())
+                            
+                            # Find current bike index
+                            current_bike_key = f"{bike.make} {bike.model} ({bike.rego})" if bike else bike_list[0]
+                            current_bike_index = bike_list.index(current_bike_key) if current_bike_key in bike_list else 0
+                            
+                            edit_bike = st.selectbox("Select Bike *", options=bike_list, index=current_bike_index, key=f"edit_bike_{service.id}")
+                            
+                            st.divider()
+                            st.write("**Service Details**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_service_date = st.date_input("Service Date *", value=service.service_date, key=f"edit_date_{service.id}")
+                                service_types = ["routine", "repair", "inspection"]
+                                current_type_index = service_types.index(service.service_type) if service.service_type in service_types else 0
+                                edit_service_type = st.selectbox("Service Type *", service_types, index=current_type_index, key=f"edit_type_{service.id}")
+                            with col2:
+                                edit_odometer = st.number_input("Odometer Reading (km)", min_value=0, value=service.odometer_reading if service.odometer_reading else 0, key=f"edit_odo_{service.id}")
+                                edit_cost = st.number_input("Service Cost ($)", min_value=0.0, value=float(service.cost) if service.cost else 0.0, step=10.0, key=f"edit_cost_{service.id}")
+                            
+                            edit_description = st.text_area("Description", value=service.description or "", key=f"edit_desc_{service.id}")
+                            edit_mechanic = st.text_input("Mechanic Name", value=service.mechanic_name or "", key=f"edit_mech_{service.id}")
+                            edit_notes = st.text_area("Additional Notes", value=service.notes or "", key=f"edit_notes_{service.id}")
+                            
+                            col1, col2 = st.columns([1, 1])
+                            with col1:
+                                save_btn = st.form_submit_button("💾 Save Changes", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if save_btn:
+                                # Update service
+                                service.bike_id = bike_options[edit_bike]
+                                service.service_date = edit_service_date
+                                service.service_type = edit_service_type
+                                service.description = edit_description if edit_description else None
+                                service.odometer_reading = edit_odometer if edit_odometer > 0 else None
+                                service.cost = edit_cost if edit_cost > 0 else None
+                                service.mechanic_name = edit_mechanic if edit_mechanic else None
+                                service.notes = edit_notes if edit_notes else None
+                                
+                                db.commit()
+                                st.success(f"✅ Service record updated successfully!")
+                                st.balloons()
+                                st.session_state[f'show_edit_form_{service.id}'] = False
+                                st.rerun()
+                            
+                            if cancel_btn:
+                                st.session_state[f'show_edit_form_{service.id}'] = False
+                                st.rerun()
         else:
             st.info("No service records found. Add your first service record using the 'Add Service Record' tab.")
     

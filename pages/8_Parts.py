@@ -81,15 +81,78 @@ try:
                         st.write(part.notes)
                     
                     st.divider()
-                    col1, col2 = st.columns([1, 4])
+                    col1, col2, col3 = st.columns([1, 1, 3])
                     with col1:
-                        if st.button(f"🗑️ Delete", key=f"del_{part.id}"):
+                        if st.button(f"✏️ Edit", key=f"edit_{part.id}", use_container_width=True):
+                            st.session_state[f'show_edit_part_{part.id}'] = True
+                            st.rerun()
+                    with col2:
+                        if st.button(f"🗑️ Delete", key=f"del_{part.id}", use_container_width=True):
                             db.delete(part)
                             db.commit()
                             st.success("Part deleted!")
                             st.rerun()
-                    with col2:
+                    with col3:
                         st.caption(f"Part ID: {part.id} | Created: {part.created_at.strftime('%Y-%m-%d')}")
+                    
+                    # Show edit form if button was clicked
+                    if st.session_state.get(f'show_edit_part_{part.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Part: {part.part_name}")
+                        
+                        with st.form(key=f"edit_part_form_{part.id}"):
+                            st.write("**Part Information**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_part_name = st.text_input("Part Name *", value=part.part_name, key=f"edit_name_{part.id}")
+                                edit_part_number = st.text_input("Part Number", value=part.part_number or "", key=f"edit_number_{part.id}")
+                            with col2:
+                                edit_category = st.text_input("Category", value=part.category or "", placeholder="e.g., Engine, Brakes, Electrical", key=f"edit_category_{part.id}")
+                                edit_supplier = st.text_input("Supplier", value=part.supplier or "", key=f"edit_supplier_{part.id}")
+                            
+                            st.divider()
+                            st.write("**Inventory Details**")
+                            col1, col2, col3 = st.columns(3)
+                            with col1:
+                                edit_quantity = st.number_input("Quantity *", min_value=0, value=part.quantity, key=f"edit_quantity_{part.id}")
+                            with col2:
+                                edit_min_quantity = st.number_input("Minimum Quantity", min_value=0, value=part.min_quantity, key=f"edit_min_qty_{part.id}")
+                            with col3:
+                                edit_unit_cost = st.number_input("Unit Cost ($)", min_value=0.0, value=float(part.unit_cost or 0), step=1.0, key=f"edit_cost_{part.id}")
+                            
+                            edit_location = st.text_input("Storage Location", value=part.location or "", placeholder="e.g., Shelf A3, Bin 12", key=f"edit_location_{part.id}")
+                            edit_notes = st.text_area("Notes", value=part.notes or "", key=f"edit_notes_{part.id}")
+                            
+                            col1, col2 = st.columns([1, 1])
+                            with col1:
+                                save_btn = st.form_submit_button("💾 Save Changes", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if save_btn:
+                                if not edit_part_name:
+                                    st.error("❌ Part name is required!")
+                                else:
+                                    # Update part
+                                    part.part_name = edit_part_name
+                                    part.part_number = edit_part_number if edit_part_number else None
+                                    part.category = edit_category if edit_category else None
+                                    part.quantity = edit_quantity
+                                    part.min_quantity = edit_min_quantity
+                                    part.unit_cost = edit_unit_cost if edit_unit_cost > 0 else None
+                                    part.supplier = edit_supplier if edit_supplier else None
+                                    part.location = edit_location if edit_location else None
+                                    part.notes = edit_notes if edit_notes else None
+                                    
+                                    db.commit()
+                                    st.success(f"✅ Part '{edit_part_name}' updated successfully!")
+                                    st.balloons()
+                                    st.session_state[f'show_edit_part_{part.id}'] = False
+                                    st.rerun()
+                            
+                            if cancel_btn:
+                                st.session_state[f'show_edit_part_{part.id}'] = False
+                                st.rerun()
         else:
             st.info("No parts found. Add your first part using the 'Add New Part' tab.")
     

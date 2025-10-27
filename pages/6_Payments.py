@@ -81,15 +81,116 @@ try:
                         st.write(payment.description)
                     
                     st.divider()
-                    col1, col2 = st.columns([1, 4])
+                    col1, col2, col3 = st.columns([1, 1, 3])
                     with col1:
-                        if st.button(f"🗑️ Delete", key=f"del_{payment.id}"):
+                        if st.button(f"✏️ Edit", key=f"edit_{payment.id}", use_container_width=True):
+                            st.session_state[f'show_edit_form_{payment.id}'] = True
+                            st.rerun()
+                    with col2:
+                        if st.button(f"🗑️ Delete", key=f"del_{payment.id}", use_container_width=True):
                             db.delete(payment)
                             db.commit()
                             st.success("Payment deleted!")
                             st.rerun()
-                    with col2:
+                    with col3:
                         st.caption(f"Payment ID: {payment.id} | Created: {payment.created_at.strftime('%Y-%m-%d')}")
+                    
+                    # Show edit form if button was clicked
+                    if st.session_state.get(f'show_edit_form_{payment.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Payment: ${payment.amount:.2f}")
+                        
+                        with st.form(key=f"edit_form_{payment.id}"):
+                            st.write("**Payment Details**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_payment_date = st.date_input("Payment Date *", value=payment.payment_date, key=f"edit_date_{payment.id}")
+                                edit_amount = st.number_input("Amount ($) *", min_value=0.0, value=float(payment.amount), step=10.0, key=f"edit_amount_{payment.id}")
+                            with col2:
+                                payment_types = ["rental", "deposit", "late_fee", "other"]
+                                current_type_index = payment_types.index(payment.payment_type) if payment.payment_type in payment_types else 0
+                                edit_payment_type = st.selectbox("Payment Type *", payment_types, index=current_type_index, key=f"edit_type_{payment.id}")
+                                
+                                payment_methods = ["cash", "card", "bank_transfer"]
+                                current_method_index = payment_methods.index(payment.payment_method) if payment.payment_method in payment_methods else 0
+                                edit_payment_method = st.selectbox("Payment Method *", payment_methods, index=current_method_index, key=f"edit_method_{payment.id}")
+                            
+                            st.divider()
+                            st.write("**Associated Records (Optional)**")
+                            
+                            # Prepare customer and rental options
+                            all_customers = db.query(Customer).all()
+                            all_rentals = db.query(Rental).all()
+                            
+                            customer_options = {"None": None}
+                            if all_customers:
+                                customer_options.update({f"{c.first_name} {c.last_name} ({c.email or c.phone or 'ID: ' + str(c.id)})": c.id for c in all_customers})
+                            
+                            rental_options = {"None": None}
+                            if all_rentals:
+                                for r in all_rentals:
+                                    c = db.query(Customer).filter(Customer.id == r.customer_id).first()
+                                    c_name = f"{c.first_name} {c.last_name}" if c else "Unknown"
+                                    rental_options[f"Rental #{r.id} - {c_name} ({r.start_date} to {r.end_date})"] = r.id
+                            
+                            customer_list = list(customer_options.keys())
+                            rental_list = list(rental_options.keys())
+                            
+                            # Find current indices
+                            if payment.customer_id:
+                                c = db.query(Customer).filter(Customer.id == payment.customer_id).first()
+                                if c:
+                                    current_customer_key = f"{c.first_name} {c.last_name} ({c.email or c.phone or 'ID: ' + str(c.id)})"
+                                    current_customer_index = customer_list.index(current_customer_key) if current_customer_key in customer_list else 0
+                                else:
+                                    current_customer_index = 0
+                            else:
+                                current_customer_index = 0
+                            
+                            if payment.rental_id:
+                                current_rental_key = [k for k, v in rental_options.items() if v == payment.rental_id]
+                                current_rental_index = rental_list.index(current_rental_key[0]) if current_rental_key and current_rental_key[0] in rental_list else 0
+                            else:
+                                current_rental_index = 0
+                            
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_customer = st.selectbox("Customer", options=customer_list, index=current_customer_index, key=f"edit_customer_{payment.id}")
+                            with col2:
+                                edit_rental = st.selectbox("Rental", options=rental_list, index=current_rental_index, key=f"edit_rental_{payment.id}")
+                            
+                            edit_reference = st.text_input("Reference Number", value=payment.reference or "", key=f"edit_ref_{payment.id}")
+                            edit_description = st.text_area("Description", value=payment.description or "", key=f"edit_desc_{payment.id}")
+                            
+                            col1, col2 = st.columns([1, 1])
+                            with col1:
+                                save_btn = st.form_submit_button("💾 Save Changes", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if save_btn:
+                                if edit_amount <= 0:
+                                    st.error("❌ Amount must be greater than $0!")
+                                else:
+                                    # Update payment
+                                    payment.payment_date = edit_payment_date
+                                    payment.amount = edit_amount
+                                    payment.payment_type = edit_payment_type
+                                    payment.payment_method = edit_payment_method
+                                    payment.customer_id = customer_options[edit_customer]
+                                    payment.rental_id = rental_options[edit_rental]
+                                    payment.reference = edit_reference if edit_reference else None
+                                    payment.description = edit_description if edit_description else None
+                                    
+                                    db.commit()
+                                    st.success(f"✅ Payment updated successfully!")
+                                    st.balloons()
+                                    st.session_state[f'show_edit_form_{payment.id}'] = False
+                                    st.rerun()
+                            
+                            if cancel_btn:
+                                st.session_state[f'show_edit_form_{payment.id}'] = False
+                                st.rerun()
         else:
             st.info("No payment records found.")
     

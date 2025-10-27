@@ -147,9 +147,14 @@ try:
                     
                     st.divider()
                     
-                    col1, col2, col3, col4 = st.columns(4)
+                    col1, col2, col3, col4, col5 = st.columns(5)
                     
                     with col1:
+                        if st.button(f"✏️ Edit", key=f"edit_{rental.id}", use_container_width=True):
+                            st.session_state[f'show_edit_form_{rental.id}'] = True
+                            st.rerun()
+                    
+                    with col2:
                         if not rental.agreement_signed:
                             # Store rental_id to avoid reference issues
                             current_rental_id = rental.id
@@ -195,7 +200,7 @@ try:
                                 except Exception as e:
                                     st.error(f"Error sending agreement: {str(e)}")
                     
-                    with col2:
+                    with col3:
                         if rental.status == "active" and st.button(f"✅ Complete", key=f"complete_{rental.id}"):
                             rental.status = "completed"
                             rental.actual_return_date = date.today()
@@ -205,7 +210,7 @@ try:
                             st.success("Rental completed!")
                             st.rerun()
                     
-                    with col3:
+                    with col4:
                         if rental.status == "active" and st.button(f"❌ Cancel", key=f"cancel_{rental.id}"):
                             rental.status = "cancelled"
                             if bike:
@@ -214,12 +219,99 @@ try:
                             st.success("Rental cancelled!")
                             st.rerun()
                     
-                    with col4:
+                    with col5:
                         if st.button(f"🗑️ Delete", key=f"del_{rental.id}"):
                             db.delete(rental)
                             db.commit()
                             st.success("Rental deleted!")
                             st.rerun()
+                    
+                    # Show edit form if button was clicked
+                    if st.session_state.get(f'show_edit_form_{rental.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Rental: {customer_name} - {bike_name}")
+                        
+                        with st.form(key=f"edit_form_{rental.id}"):
+                            st.write("**Select Customer & Bike**")
+                            
+                            # Prepare customer and bike options
+                            all_customers = db.query(Customer).all()
+                            all_bikes = db.query(Bike).filter(Bike.is_deleted == False).all()
+                            
+                            customer_options = {f"{c.first_name} {c.last_name} ({c.email or c.phone or 'No contact'})": c.id for c in all_customers}
+                            bike_options = {f"{b.make} {b.model} ({b.rego})": b.id for b in all_bikes}
+                            
+                            # Find current indices
+                            current_customer_key = f"{customer.first_name} {customer.last_name} ({customer.email or customer.phone or 'No contact'})" if customer else list(customer_options.keys())[0]
+                            current_bike_key = f"{bike.make} {bike.model} ({bike.rego})" if bike else list(bike_options.keys())[0]
+                            
+                            customer_list = list(customer_options.keys())
+                            bike_list = list(bike_options.keys())
+                            
+                            current_customer_index = customer_list.index(current_customer_key) if current_customer_key in customer_list else 0
+                            current_bike_index = bike_list.index(current_bike_key) if current_bike_key in bike_list else 0
+                            
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_customer = st.selectbox("Customer *", options=customer_list, index=current_customer_index, key=f"edit_customer_{rental.id}")
+                            with col2:
+                                edit_bike = st.selectbox("Bike *", options=bike_list, index=current_bike_index, key=f"edit_bike_{rental.id}")
+                            
+                            st.divider()
+                            st.write("**Rental Period**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_start_date = st.date_input("Start Date *", value=rental.start_date, key=f"edit_start_{rental.id}")
+                            with col2:
+                                edit_end_date = st.date_input("End Date *", value=rental.end_date, key=f"edit_end_{rental.id}")
+                            
+                            st.divider()
+                            st.write("**Pricing & Payment**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_daily_rate = st.number_input("Daily Rate ($) *", min_value=0.0, value=float(rental.daily_rate) if rental.daily_rate else 0.0, step=10.0, key=f"edit_daily_{rental.id}")
+                                edit_deposit_amount = st.number_input("Deposit Amount ($)", min_value=0.0, value=float(rental.deposit_amount) if rental.deposit_amount else 0.0, step=50.0, key=f"edit_deposit_{rental.id}")
+                            with col2:
+                                edit_total_amount = st.number_input("Total Amount ($) *", min_value=0.0, value=float(rental.total_amount) if rental.total_amount else 0.0, step=10.0, key=f"edit_total_{rental.id}")
+                            
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_deposit_paid = st.checkbox("Deposit Paid", value=rental.deposit_paid, key=f"edit_dep_paid_{rental.id}")
+                            with col2:
+                                edit_rental_paid = st.checkbox("Rental Paid", value=rental.rental_paid, key=f"edit_rent_paid_{rental.id}")
+                            
+                            st.divider()
+                            st.write("**Notes**")
+                            edit_notes = st.text_area("Notes", value=rental.notes or "", key=f"edit_notes_{rental.id}")
+                            
+                            col1, col2 = st.columns([1, 1])
+                            with col1:
+                                save_btn = st.form_submit_button("💾 Save Changes", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if save_btn:
+                                # Update rental
+                                rental.customer_id = customer_options[edit_customer]
+                                rental.bike_id = bike_options[edit_bike]
+                                rental.start_date = edit_start_date
+                                rental.end_date = edit_end_date
+                                rental.daily_rate = edit_daily_rate
+                                rental.total_amount = edit_total_amount
+                                rental.deposit_amount = edit_deposit_amount if edit_deposit_amount > 0 else None
+                                rental.deposit_paid = edit_deposit_paid
+                                rental.rental_paid = edit_rental_paid
+                                rental.notes = edit_notes if edit_notes else None
+                                
+                                db.commit()
+                                st.success(f"✅ Rental updated successfully!")
+                                st.balloons()
+                                st.session_state[f'show_edit_form_{rental.id}'] = False
+                                st.rerun()
+                            
+                            if cancel_btn:
+                                st.session_state[f'show_edit_form_{rental.id}'] = False
+                                st.rerun()
         else:
             st.info("No rentals found. Create a new rental using the 'Create New Rental' tab.")
     

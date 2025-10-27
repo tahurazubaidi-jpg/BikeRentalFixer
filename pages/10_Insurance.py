@@ -87,21 +87,103 @@ try:
                         st.write(insurance.notes)
                     
                     st.divider()
-                    col1, col2, col3 = st.columns(3)
+                    col1, col2, col3, col4 = st.columns([1, 1, 1, 2])
                     with col1:
-                        if insurance.payment_status == "pending" and st.button(f"✅ Mark Paid", key=f"paid_{insurance.id}"):
+                        if st.button(f"✏️ Edit", key=f"edit_{insurance.id}", use_container_width=True):
+                            st.session_state[f'show_edit_insurance_{insurance.id}'] = True
+                            st.rerun()
+                    with col2:
+                        if insurance.payment_status == "pending" and st.button(f"✅ Mark Paid", key=f"paid_{insurance.id}", use_container_width=True):
                             insurance.payment_status = "paid"
                             db.commit()
                             st.success("Marked as paid!")
                             st.rerun()
-                    with col2:
-                        if st.button(f"🗑️ Delete", key=f"del_{insurance.id}"):
+                    with col3:
+                        if st.button(f"🗑️ Delete", key=f"del_{insurance.id}", use_container_width=True):
                             db.delete(insurance)
                             db.commit()
                             st.success("Insurance record deleted!")
                             st.rerun()
-                    with col3:
+                    with col4:
                         st.caption(f"ID: {insurance.id}")
+                    
+                    # Show edit form if button was clicked
+                    if st.session_state.get(f'show_edit_insurance_{insurance.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Insurance: {insurance.insurance_company} - {bike_name}")
+                        
+                        # Get bikes for dropdown
+                        edit_bikes = db.query(Bike).filter(Bike.is_deleted == False).all()
+                        if edit_bikes:
+                            edit_bike_options = {f"{b.make} {b.model} ({b.rego})": b.id for b in edit_bikes}
+                            
+                            # Find current bike selection
+                            current_bike_key = list(edit_bike_options.keys())[0]
+                            if insurance.bike_id:
+                                for key, val in edit_bike_options.items():
+                                    if val == insurance.bike_id:
+                                        current_bike_key = key
+                                        break
+                            
+                            with st.form(key=f"edit_insurance_form_{insurance.id}"):
+                                st.write("**Select Bike**")
+                                edit_selected_bike = st.selectbox("Bike *", options=list(edit_bike_options.keys()), index=list(edit_bike_options.keys()).index(current_bike_key), key=f"edit_bike_{insurance.id}")
+                                
+                                st.divider()
+                                st.write("**Insurance Details**")
+                                col1, col2 = st.columns(2)
+                                with col1:
+                                    edit_insurance_company = st.text_input("Insurance Company *", value=insurance.insurance_company, key=f"edit_company_{insurance.id}")
+                                    edit_policy_number = st.text_input("Policy Number *", value=insurance.policy_number, key=f"edit_policy_{insurance.id}")
+                                with col2:
+                                    edit_coverage_type = st.text_input("Coverage Type", value=insurance.coverage_type or "", placeholder="e.g., Comprehensive, Third Party", key=f"edit_coverage_{insurance.id}")
+                                    edit_premium_amount = st.number_input("Premium Amount ($) *", min_value=0.0, value=float(insurance.premium_amount or 0), step=50.0, key=f"edit_premium_{insurance.id}")
+                                
+                                st.divider()
+                                st.write("**Policy Period**")
+                                col1, col2 = st.columns(2)
+                                with col1:
+                                    edit_start_date = st.date_input("Start Date *", value=insurance.start_date, key=f"edit_start_{insurance.id}")
+                                with col2:
+                                    edit_end_date = st.date_input("End Date *", value=insurance.end_date, key=f"edit_end_{insurance.id}")
+                                
+                                payment_statuses = ["pending", "paid"]
+                                payment_index = payment_statuses.index(insurance.payment_status) if insurance.payment_status in payment_statuses else 0
+                                edit_payment_status = st.selectbox("Payment Status", payment_statuses, index=payment_index, key=f"edit_status_{insurance.id}")
+                                edit_notes = st.text_area("Notes", value=insurance.notes or "", key=f"edit_notes_{insurance.id}")
+                                
+                                col1, col2 = st.columns([1, 1])
+                                with col1:
+                                    save_btn = st.form_submit_button("💾 Save Changes", use_container_width=True, type="primary")
+                                with col2:
+                                    cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                                
+                                if save_btn:
+                                    if not edit_insurance_company or not edit_policy_number:
+                                        st.error("❌ Insurance company and policy number are required!")
+                                    else:
+                                        # Update insurance
+                                        insurance.bike_id = edit_bike_options[edit_selected_bike]
+                                        insurance.insurance_company = edit_insurance_company
+                                        insurance.policy_number = edit_policy_number
+                                        insurance.start_date = edit_start_date
+                                        insurance.end_date = edit_end_date
+                                        insurance.premium_amount = edit_premium_amount if edit_premium_amount > 0 else None
+                                        insurance.coverage_type = edit_coverage_type if edit_coverage_type else None
+                                        insurance.payment_status = edit_payment_status
+                                        insurance.notes = edit_notes if edit_notes else None
+                                        
+                                        db.commit()
+                                        st.success(f"✅ Insurance policy '{edit_insurance_company}' updated successfully!")
+                                        st.balloons()
+                                        st.session_state[f'show_edit_insurance_{insurance.id}'] = False
+                                        st.rerun()
+                                
+                                if cancel_btn:
+                                    st.session_state[f'show_edit_insurance_{insurance.id}'] = False
+                                    st.rerun()
+                        else:
+                            st.warning("No bikes available for editing this insurance record.")
         else:
             st.info("No insurance records found.")
     

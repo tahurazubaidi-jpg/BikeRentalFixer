@@ -104,15 +104,110 @@ try:
                                 st.image(bike.photo_right, caption="Right", use_container_width=True)
                     
                     st.divider()
-                    col1, col2 = st.columns([1, 4])
+                    col1, col2, col3 = st.columns([1, 1, 3])
                     with col1:
-                        if st.button(f"🗑️ Delete", key=f"del_{bike.id}"):
+                        if st.button(f"✏️ Edit", key=f"edit_{bike.id}", use_container_width=True):
+                            st.session_state[f'show_edit_bike_{bike.id}'] = True
+                            st.rerun()
+                    with col2:
+                        if st.button(f"🗑️ Delete", key=f"del_{bike.id}", use_container_width=True):
                             bike.is_deleted = True
                             db.commit()
                             st.success(f"Deleted bike: {bike.make} {bike.model}")
                             st.rerun()
-                    with col2:
+                    with col3:
                         st.caption(f"Bike ID: {bike.id} | Created: {bike.created_at.strftime('%Y-%m-%d')}")
+                    
+                    # Show edit form if button was clicked
+                    if st.session_state.get(f'show_edit_bike_{bike.id}', False):
+                        st.divider()
+                        st.subheader(f"✏️ Edit Bike: {bike.make} {bike.model}")
+                        
+                        with st.form(key=f"edit_bike_form_{bike.id}"):
+                            st.write("**Vehicle Details**")
+                            col1, col2, col3 = st.columns(3)
+                            with col1:
+                                edit_make = st.text_input("Make *", value=bike.make, key=f"edit_make_{bike.id}")
+                                edit_model = st.text_input("Model *", value=bike.model, key=f"edit_model_{bike.id}")
+                            with col2:
+                                edit_year = st.number_input("Year *", min_value=1900, max_value=2030, value=bike.year, key=f"edit_year_{bike.id}")
+                                edit_color = st.text_input("Color", value=bike.color or "", key=f"edit_color_{bike.id}")
+                            with col3:
+                                vehicle_types = ["motorcycle", "car"]
+                                v_type_index = vehicle_types.index(bike.vehicle_type) if bike.vehicle_type in vehicle_types else 0
+                                edit_vehicle_type = st.selectbox("Vehicle Type", vehicle_types, index=v_type_index, key=f"edit_vtype_{bike.id}")
+                                
+                                statuses = ["available", "rented", "maintenance", "retired"]
+                                status_index = statuses.index(bike.status) if bike.status in statuses else 0
+                                edit_status = st.selectbox("Status", statuses, index=status_index, key=f"edit_status_{bike.id}")
+                            
+                            st.divider()
+                            st.write("**Registration & Identification**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_rego = st.text_input("Registration Number *", value=bike.rego, key=f"edit_rego_{bike.id}")
+                                edit_vin = st.text_input("VIN *", value=bike.vin, key=f"edit_vin_{bike.id}")
+                            with col2:
+                                edit_engine = st.text_input("Engine Number", value=bike.engine_number or "", key=f"edit_engine_{bike.id}")
+                                edit_odometer = st.number_input("Odometer (km)", min_value=0, value=bike.odometer or 0, key=f"edit_odo_{bike.id}")
+                            
+                            st.divider()
+                            st.write("**Pricing**")
+                            col1, col2, col3 = st.columns(3)
+                            with col1:
+                                edit_daily = st.number_input("Daily Rate ($)", min_value=0.0, value=float(bike.daily_rate or 0), step=10.0, key=f"edit_daily_{bike.id}")
+                            with col2:
+                                edit_weekly = st.number_input("Weekly Rate ($)", min_value=0.0, value=float(bike.weekly_rate or 0), step=50.0, key=f"edit_weekly_{bike.id}")
+                            with col3:
+                                edit_monthly = st.number_input("Monthly Rate ($)", min_value=0.0, value=float(bike.monthly_rate or 0), step=100.0, key=f"edit_monthly_{bike.id}")
+                            
+                            st.divider()
+                            st.write("**Purchase Information**")
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                edit_purch_date = st.date_input("Purchase Date", value=bike.purchase_date, key=f"edit_pdate_{bike.id}")
+                            with col2:
+                                edit_purch_price = st.number_input("Purchase Price ($)", min_value=0.0, value=float(bike.purchase_price or 0), step=100.0, key=f"edit_pprice_{bike.id}")
+                            
+                            edit_notes = st.text_area("Notes", value=bike.notes or "", key=f"edit_notes_{bike.id}")
+                            
+                            col1, col2 = st.columns([1, 1])
+                            with col1:
+                                save_btn = st.form_submit_button("💾 Save Changes", use_container_width=True, type="primary")
+                            with col2:
+                                cancel_btn = st.form_submit_button("❌ Cancel", use_container_width=True)
+                            
+                            if save_btn:
+                                if not edit_make or not edit_model or not edit_rego or not edit_vin:
+                                    st.error("❌ Make, Model, Rego, and VIN are required!")
+                                else:
+                                    # Update bike
+                                    bike.make = edit_make
+                                    bike.model = edit_model
+                                    bike.year = edit_year
+                                    bike.color = edit_color if edit_color else None
+                                    bike.vehicle_type = edit_vehicle_type
+                                    bike.status = edit_status
+                                    bike.rego = edit_rego
+                                    bike.vin = edit_vin
+                                    bike.engine_number = edit_engine if edit_engine else None
+                                    bike.odometer = edit_odometer
+                                    bike.daily_rate = edit_daily
+                                    bike.weekly_rate = edit_weekly
+                                    bike.monthly_rate = edit_monthly
+                                    bike.purchase_date = edit_purch_date
+                                    bike.purchase_price = edit_purch_price
+                                    bike.notes = edit_notes if edit_notes else None
+                                    
+                                    db.commit()
+                                    st.success(f"✅ Bike '{edit_make} {edit_model}' updated successfully!")
+                                    st.balloons()
+                                    st.session_state[f'show_edit_bike_{bike.id}'] = False
+                                    st.rerun()
+                            
+                            if cancel_btn:
+                                st.session_state[f'show_edit_bike_{bike.id}'] = False
+                                st.rerun()
         else:
             st.info("No bikes found. Add your first bike using the 'Add New Bike' tab.")
     
